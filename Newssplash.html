@@ -1321,7 +1321,7 @@ const ZONES = {
     label: ' HOT',
     color: '#ff6b35',
     tagClass: 'hot-r',
-    keywords: ['rumor','rumour','gossip','glitz','glitzy','glam','glamour','glamorous','red carpet','gala','tabloid'],
+    keywords: ['rumor','rumour','gossip','glitz','glitzy','glam','glamour','affairs','glamorous','red carpet','gala','tabloid'],
     query: `music rumors gossip glitz glam celebrity red carpet 2026`,
     prompt: `You are a music gossip journalist. Find 8 HOT music news stories — rumors, gossip and glitz involving music artists or bands. Stories should be juicy, buzzy and feel ripped from today's headlines.`
   },
@@ -1329,7 +1329,7 @@ const ZONES = {
     label: ' WARM',
     color: '#c084fc',
     tagClass: 'warm-r',
-    keywords: ['sign','signing','signee','endorse','endorsement','ambassador','sponsorship','partnership','acquisition','acquire','acquiring','performance','perform','performing','concert','live show','residency'],
+    keywords: ['sign','signing','signee','endorse','endorsement','starting','forming','engagements','marriages','newborns','pregnancy','ambassador','sponsorship','partnership','acquisition','acquire','acquiring','performance','perform','performing','concert','live show','residency'],
     query: `music signings endorsements acquisitions performance 2026`,
     prompt: `You are a music lifestyle journalist. Find 8 WARM music news stories — signings, endorsements, acquisitions and performances by music artists or bands. Stories should be upbeat, business-minded and career-focused.`
   },
@@ -1394,7 +1394,7 @@ async function fetchZone(zone) {
   isLoading[zone] = true;
 
   const grid = document.getElementById('grid-' + zone);
-  grid.innerHTML = `<div class="zone-load"><div class="load-ring"></div><div class="load-msg">Scraping live ${zone.toUpperCase()} feed…</div></div>`;
+  grid.innerHTML = `<div class="zone-load"><div class="load-ring"></div><div class="load-msg">Loading ${zone.toUpperCase()} feed…</div></div>`;
 
   try {
     let json;
@@ -1589,7 +1589,7 @@ document.getElementById('refreshBtn').addEventListener('click', async () => {
   fetchZone('hot');
   setTimeout(() => fetchZone('warm'), 2000);
   setTimeout(() => fetchZone('cold'), 4000);
-  showToast('Cache cleared — re-scraping all sources');
+  showToast('Reloading');
 });
 
 /* ═══ Boot ═══ */

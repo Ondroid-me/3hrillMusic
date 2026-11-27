@@ -1601,6 +1601,21 @@ display:none;
   display:flex;flex-direction:column;gap:.8rem;
 }
 
+
+/* ── DB-driven media (images / audio / video) ── */
+.media-wrap{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-start;margin:0 0 1.1rem}
+.media-wrap:empty{display:none}
+.m-thumb{width:72px;height:48px;border-radius:2px;border:1px solid rgba(0,150,220,.25);
+  background-size:cover;background-position:center;cursor:pointer;padding:0;transition:all .2s;flex-shrink:0}
+.m-thumb:hover,.m-thumb.on{border-color:var(--cyan);box-shadow:0 0 14px rgba(0,229,255,.25)}
+.m-thumb.static{cursor:default}
+.m-video{width:300px;max-width:100%;aspect-ratio:16/9;background:#000;border:1px solid rgba(0,150,220,.25);border-radius:2px}
+.m-audio{display:flex;flex-direction:column;gap:.25rem;width:300px;max-width:100%}
+.m-audio span{font-family:var(--fm);font-size:.55rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.m-audio audio{width:100%;height:32px}
+.arena-media{margin-top:.8rem;max-height:150px;overflow-y:auto;scrollbar-width:thin}
+#gmodalMedia{margin-bottom:1.2rem;max-height:210px;overflow-y:auto;scrollbar-width:thin}
+#gmodalMedia .m-video,#gmodalMedia .m-audio{width:100%}
 </style>
 </head>
 <body>
@@ -1813,6 +1828,7 @@ style="position:absolute;right:65px;top:25px;height:10%;opacity:36%"></div>
             <h3 class="arena-name" id="arenaName">--</h3>
             <p class="arena-loc" id="arenaLoc">--</p>
             <p class="arena-desc" id="arenaDesc">--</p>
+            <div class="media-wrap arena-media" id="arenaMedia"></div>
           </div>
         </div>
 
@@ -1927,6 +1943,7 @@ style="position:absolute;right:65px;top:25px;height:10%;opacity:36%"></div>
         Aftermovie
       </a>
     </div>
+    <div class="media-wrap" id="fmodal-media"></div>
     <div id="fmodal-socials">
       <span class="fmodal-social-label">Follow —</span>
       <a id="fmodal-tw" class="fmodal-soc" target="_blank" rel="noopener">Twitter</a>
@@ -1956,6 +1973,7 @@ style="position:absolute;right:65px;top:25px;height:10%;opacity:36%"></div>
       </div>
     </div>
 
+    <div class="media-wrap" id="gmodalMedia"></div>
     <div class="gmodal-actions-container">
       <a class="booking-terminal-btn" id="gmodalTicketBtn" target="_blank" rel="noopener">ACQUIRE TICKETS</a>
       <a class="fmodal-soc" id="gmodalSiteBtn" target="_blank" rel="noopener" style="text-align:center;justify-content:center;padding:.6rem">VISIT GIG LANDING PAGE</a>
@@ -2029,455 +2047,113 @@ const WEATHER_CODES = {
 /* ══════════════════════════════════════════
    DATA SYSTEMS
 ══════════════════════════════════════════ */
-const GENRES = [
-  {id:'electronic',name:'Electronic'},
-  {id:'rock',name:'Rock'},
-  {id:'hiphop',name:'Hip-Hop'},
-  {id:'jazz',name:'Jazz & Blues'},
-  {id:'indie',name:'Indie'},
-  {id:'afrobeats',name:'Afrobeats'},
-  {id:'latin',name:'Latin'},
-  {id:'metal',name:'Metal'},
-];
+/* All content below is loaded from MySQL via api/index.php */
+const API_URL = '/api';
+let GENRES = [];
+let FESTIVALS = {};
+let SCHEDULER_ARTISTS = [];
 
-const FESTIVALS = {
-  electronic:[
-    {name:'TOMORROWLAND',loc:'Boom, Belgium',date:'JUL 18–27, 2025',cap:'400K',hot:true,
-     desc:'The world\'s most iconic electronic music festival. Set in the magical De Schorre nature reserve, Tomorrowland transforms an entire town into a fantasy realm of light, art, and sound — hosting 400,000 revellers across 16 stages over two weekends.',
-     img:'images/tomorowland.jpg',
-     site:'https://www.tomorrowland.com',yt:'https://www.youtube.com/results?search_query=tomorrowland+2025+aftermovie',
-     socials:{tw:'@tomorrowland',ig:'@tomorrowland',yt:'Tomorrowland'}},
-    {name:'EDC LAS VEGAS',loc:'Nevada, USA',date:'MAY 16–18, 2025',cap:'160K',hot:false,
-     desc:'Electric Daisy Carnival under the neon desert sky. Three nights of relentless electronic music, carnival rides, and breathtaking art installations on the Las Vegas Motor Speedway — where the city that never sleeps finally makes sense.',
-     img:'images/electyi.jpg',
-     site:'https://lasvegas.electricdaisycarnival.com',yt:'https://www.youtube.com/results?search_query=EDC+Las+Vegas+2025+aftermovie',
-     socials:{tw:'@EDC_LasVegas',ig:'@electricdaisycarnival',yt:'EDC Las Vegas'}},
-    {name:'ULTRA MIAMI',loc:'Miami, USA',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'images/miami_ultra.jpg',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Melt!',loc:'Grafenhainichen, GERMANY',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Untold',loc:'Grafenhainichen, GERMANY',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'images/untd.jpg',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'AWAKENINGS',loc:'Amsterdam, NL',date:'JUN 28–29, 2025',cap:'50K',hot:false,
-     desc:'Europe\'s premier techno event, born in 1997 from a legendary club night in a former gas plant. Awakenings commands the NDSM Wharf with surgically curated lineups and a crowd that\'s there for the music — nothing else.',
-     img:'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=1600&q=85&fit=crop',
-     site:'https://www.awakenings.com',yt:'https://www.youtube.com/results?search_query=Awakenings+Festival+2025',
-     socials:{tw:'@Awakenings',ig:'@awakenings_events',yt:'Awakenings'}},
-     {name:'Sunburn',loc:'Goa Goa, India',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Lost Lands',loc:'Grafenhainichen, GERMANY',date:'MAR 28–30, 2025',cap:'165K',hot:true,  desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'images/download/jpg',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Bass Canyon',loc:'Grafenhainichen, GERMANY',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'images/bass canyon.jpg',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Exit',loc:'Grafenhainichen, GERMANY',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'MOVEMENT DETROIT',loc:'Detroit, USA',date:'MAY 24–26, 2025',cap:'100K',hot:false,
-     desc:'Held in the birthplace of techno, Movement Detroit is a pilgrimage for electronic music purists. Hart Plaza becomes a sprawling temple of underground beats, celebrating the raw, mechanical soul that Detroit gave the world.',
-     img:'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1600&q=85&fit=crop',
-     site:'https://www.movement.us',yt:'https://www.youtube.com/results?search_query=Movement+Detroit+2025',
-     socials:{tw:'@MovementDET',ig:'@movementdetroit',yt:'Movement Detroit'}},
-     {name:'DEKMANTEL',loc:'Amsterdam, NL',date:'AUG 1–3, 2025',cap:'30K',hot:false,
-     desc:'The curatorial gold standard of the underground. Dekmantel\'s dense, rain-soaked weekender in Amsterdamse Bos is less a festival than a 72-hour seminar in exactly what electronic music can be at its most uncompromising.',
-     img:'https://images.unsplash.com/photo-1574068468668-a05a11f871da?w=1600&q=85&fit=crop',
-     site:'https://www.dekmantel.com',yt:'https://www.youtube.com/results?search_query=Dekmantel+Festival+2025',
-     socials:{tw:'@Dekmantel',ig:'@dekmantel',yt:'Dekmantel'}},
-     {name:'SONAR',loc:'Barcelona, Spain',date:'JUN 19–21, 2025',cap:'120K',hot:true,
-     desc:'Where music, creativity, and technology converge. Sónar\'s dual identity — a day festival of discovery and a night festival of full-force dance — makes it unique. By day, seminars. By night, a relentless sonic assault.',
-     img:'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=1600&q=85&fit=crop',
-     site:'https://sonar.es',yt:'https://www.youtube.com/results?search_query=Sonar+Festival+Barcelona+2025',
-     socials:{tw:'@sonarfestival',ig:'@sonarfestival',yt:'Sónar Festival'}}
-     
-  ],
-  rock:[
-    {name:'GLASTONBURY',loc:'Somerset, UK',date:'JUN 25–29, 2025',cap:'210K',hot:true,
-     desc:'The greatest show on Earth. Worthy Farm becomes a city of 210,000 for five days every June — a counter-cultural institution since 1970 that has hosted everyone from David Bowie to Beyoncé. More than a festival; it\'s a rite of passage.',
-     img:'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1600&q=85&fit=crop',
-     site:'https://www.glastonburyfestivals.co.uk',yt:'https://www.youtube.com/results?search_query=Glastonbury+2025',
-     socials:{tw:'@GlastoFest',ig:'@glastonburyfestivals',yt:'Glastonbury'}},
-    {name:'DOWNLOAD',loc:'Donington, UK',date:'JUN 6–8, 2025',cap:'100K',hot:false,
-     desc:'Donington Park — the spiritual home of rock. Download Festival carries the torch of the legendary Monsters of Rock concerts, delivering three days of heavy riffs and massive pyrotechnics to 100,000 devoted rock and metal faithful.',
-     img:'',
-     site:'https://www.downloadfestival.co.uk',yt:'https://www.youtube.com/results?search_query=Download+Festival+2025+aftermovie',
-     socials:{tw:'@DownloadFest',ig:'@downloadfestival',yt:'Download Festival'}},
-     {name:'Montreux ',loc:'Miami, Switzerland',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'LOLLAPALOOZA',loc:'Chicago, USA',date:'AUG 1–4, 2025',cap:'400K',hot:true,
-     desc:'Born from Perry Farrell\'s vision of a travelling alternative carnival in 1991, Lollapalooza in Grant Park is now Chicago\'s defining summer cultural institution — four stages, four days, and a million stories under Lake Michigan skies.',
-     img:'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1600&q=85&fit=crop',
-     site:'https://www.lollapalooza.com',yt:'https://www.youtube.com/results?search_query=Lollapalooza+2025+aftermovie',
-     socials:{tw:'@lollapalooza',ig:'@lollapalooza',yt:'Lollapalooza'}},
-     {name:'ROCK IN RIO',loc:'Rio de Janeiro, BR',date:'SEP 19–28, 2025',cap:'700K',hot:true,
-     desc:'The largest music festival in the world. Since its first edition in 1985 drew 1.5 million people, Rock in Rio has been a cultural phenomenon — the Cidade do Rock rising in Rio\'s west zone like a separate nation devoted entirely to music.',
-     img:'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1600&q=85&fit=crop',
-     site:'https://rockinrio.com',yt:'https://www.youtube.com/results?search_query=Rock+in+Rio+2025+aftermovie',
-     socials:{tw:'@rockinrio',ig:'@rockinrio',yt:'Rock in Rio'}},
-     {name:'woodstock',loc:'Grafenhainichen, GERMANY',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'images/download1).jpg',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Bonnaroo',loc:'Grafenhainichen, GERMANY',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'images/bonaroooo.jpg',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'READING & LEEDS',loc:'UK',date:'AUG 22–24, 2025',cap:'105K',hot:false,
-     desc:'The twin-site titan of British rock. Running simultaneously in Reading and Leeds since 1999, the festival is the undisputed home of breakthrough alternative and rock acts — where this year\'s support act is next year\'s headliner.',
-     img:'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=1600&q=85&fit=crop',
-     site:'https://www.readingandleedsfestival.com',yt:'https://www.youtube.com/results?search_query=Reading+Leeds+Festival+2025',
-     socials:{tw:'@OfficialRandL',ig:'@readingleedsfestival',yt:'Reading & Leeds'}},
-     {name:'ROSKILDE',loc:'Roskilde, Denmark',date:'JUL 2–9, 2025',cap:'130K',hot:false,
-     desc:'Scandinavia\'s cultural heartbeat. Entirely run by 30,000 volunteers and dedicated to not-for-profit ideals since 1971, Roskilde is perhaps the most socially conscious major festival on earth — and its Orange Stage one of the most revered.',
-     img:'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=1600&q=85&fit=crop',
-     site:'https://www.roskilde-festival.dk',yt:'https://www.youtube.com/results?search_query=Roskilde+Festival+2025',
-     socials:{tw:'@RoskildeFest',ig:'@roskildefestival',yt:'Roskilde Festival'}},
-     {name:'COACHELLA',loc:'Indio, USA',date:'APR 11–13, 2025',cap:'250K',hot:true,
-     desc:'The festival that set the template for the modern era. Held in the Coachella Valley each April, its Empire Polo Club grounds have hosted some of the defining concert moments of the 21st century — and a few legendary outfits.',
-     img:'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1600&q=85&fit=crop',
-     site:'https://www.coachella.com',yt:'https://www.youtube.com/results?search_query=Coachella+2025+highlights',
-     socials:{tw:'@coachella',ig:'@coachella',yt:'Coachella'}},
-     {name:'FUJI ROCK',loc:'Niigata, Japan',date:'JUL 25–27, 2025',cap:'120K',hot:false,
-     desc:'Japan\'s most beloved outdoor festival, carved into the Naeba mountain resort. A three-day hike across five stages through forest, riverside, and mountain — Fuji Rock\'s combination of world-class music and profound natural beauty is unmatched.',
-     img:'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1600&q=85&fit=crop',
-     site:'https://www.fujirockfestival.com',yt:'https://www.youtube.com/results?search_query=Fuji+Rock+Festival+2025',
-     socials:{tw:'@fujirock_fes',ig:'@fujirockfestival',yt:'Fuji Rock Festival'}}
-     
-  ],
-  hiphop:[
-    {name:'ROLLING LOUD MIAMI',loc:'Miami, USA',date:'JUL 18–20, 2025',cap:'250K',hot:true,
-     desc:'The world\'s largest hip-hop festival, born in 2015 from a Miami warehouse party. Hard Rock Stadium becomes Hip-Hop\'s most prestigious three-day spectacle, with a lineup that reads like the definitive ranking of the genre\'s reigning titans.',
-     img:'https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=1600&q=85&fit=crop',
-     site:'https://rollingloud.com',yt:'https://www.youtube.com/results?search_query=Rolling+Loud+Miami+2025+aftermovie',
-     socials:{tw:'@RollingLoud',ig:'@rollingloud',yt:'Rolling Loud'}},
-    {name:'GovBall',loc:'New York, United states',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-    {name:'Summer Jam',loc:'New Jersey, United States',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-    {name:'Roots picnic',loc:'pensolvania, United States',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-    {name:'ROLLING LOUD LA',loc:'Los Angeles, USA',date:'MAR 14–16, 2025',cap:'200K',hot:false,
-     desc:'West Coast edition of hip-hop\'s premier institution. The LA chapter brings the Rolling Loud brand to the city that arguably invented rap\'s most dominant modern sounds — and delivers a bill that reflects LA\'s singular status in the culture.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://rollingloud.com',yt:'https://www.youtube.com/results?search_query=Rolling+Loud+LA+2025',
-     socials:{tw:'@RollingLoud',ig:'@rollingloud',yt:'Rolling Loud'}},
-    {name:'A3C FESTIVAL',loc:'Atlanta, USA',date:'OCT 1–5, 2025',cap:'30K',hot:false,
-     desc:'Atlanta\'s premier hip-hop culture conference and festival. A3C sits at the intersection of music, art, and entrepreneurship — five days that celebrate the underground, the independent, and the next generation of hip-hop visionaries.',
-     img:'https://images.unsplash.com/photo-1474679270684-b5e00ddc76b1?w=1600&q=85&fit=crop',
-     site:'https://a3cfestival.com',yt:'https://www.youtube.com/results?search_query=A3C+Festival+Atlanta+2025',
-     socials:{tw:'@A3CFestival',ig:'@a3cfestival',yt:'A3C Festival'}},
-    {name:'AFROPUNK BROOKLYN',loc:'Brooklyn, USA',date:'AUG 23–24, 2025',cap:'60K',hot:true,
-     desc:'More than a festival — a radical celebration of Black identity, creativity, and freedom. Afropunk Brooklyn\'s Commodore Barry Park is a riot of self-expression that transcends genre, fusing punk, soul, hip-hop, and activism into something irreplaceable.',
-     img:'https://images.unsplash.com/photo-1574068468668-a05a11f871da?w=1600&q=85&fit=crop',
-     site:'https://afropunk.com',yt:'https://www.youtube.com/results?search_query=Afropunk+Brooklyn+2025',
-     socials:{tw:'@AFROPUNK',ig:'@afropunk',yt:'AFROPUNK'}},
-    {name:'WIRELESS FESTIVAL',loc:'London, UK',date:'JUL 4–6, 2025',cap:'50K',hot:true,
-     desc:'The UK\'s defining hip-hop and R&B event. Wireless at Finsbury Park has shaped UK rap culture — a platform that has given British artists their biggest stages while hosting the genre\'s global heavyweights for three unforgettable days.',
-     img:'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1600&q=85&fit=crop',
-     site:'https://wirelessfestival.co.uk',yt:'https://www.youtube.com/results?search_query=Wireless+Festival+2025+aftermovie',
-     socials:{tw:'@WirelessFest',ig:'@wirelessfestival',yt:'Wireless Festival'}},
-    {name:'SUMMER JAM',loc:'New York, USA',date:'JUN 7, 2025',cap:'50K',hot:false,
-     desc:'Hot 97\'s legendary Summer Jam is hip-hop\'s oldest major festival event, dating to 1994. For one day each June, MetLife Stadium hosts the genre\'s biggest names in a concert that doubles as New York City\'s official summer declaration.',
-     img:'https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=1600&q=85&fit=crop',
-     site:'https://hot97.com/summerjam',yt:'https://www.youtube.com/results?search_query=Hot+97+Summer+Jam+2025',
-     socials:{tw:'@Hot97',ig:'@hot97',yt:'HOT 97'}},
-    {name:'DREAMVILLE FEST',loc:'Raleigh, USA',date:'APR 5–6, 2025',cap:'35K',hot:true,
-     desc:'J. Cole\'s homecoming. The Dreamville Festival on Dix Park in Raleigh, NC is one of the most beloved new festivals in America — an expression of southern hip-hop pride, community, and the sound of a generation finding its voice.',
-     img:'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=1600&q=85&fit=crop',
-     site:'https://dreamvillefest.com',yt:'https://www.youtube.com/results?search_query=Dreamville+Festival+2025+aftermovie',
-     socials:{tw:'@DreamvilleFest',ig:'@dreamvillefest',yt:'Dreamville'}},
-    {name:'ONE MUSICFEST',loc:'Atlanta, USA',date:'SEP 13–14, 2025',cap:'25K',hot:false,
-     desc:'Atlanta\'s festival for the culture. One Musicfest brings together hip-hop, neo-soul, R&B and jazz in a two-day celebration at Centennial Olympic Park — a homecoming for the city that birthed trap music and shaped modern Black pop.',
-     img:'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1600&q=85&fit=crop',
-     site:'https://onemusicfest.com',yt:'https://www.youtube.com/results?search_query=One+Musicfest+Atlanta+2025',
-     socials:{tw:'@OneMusicFest',ig:'@onemusicfest',yt:'One Musicfest'}}
-  ],
-  jazz:[
-    {name:'NEW ORLEANS JAZZ FEST',loc:'Louisiana, USA',date:'APR 25 – MAY 4, 2025',cap:'475K',hot:true,
-     desc:'The most soulful festival on earth. The New Orleans Jazz & Heritage Festival at Fair Grounds Race Course is not merely a music event but a full immersion in Louisiana culture — food, art, crafts, and the birthplace sounds of jazz, blues, and gospel.',
-     img:'https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=1600&q=85&fit=crop',
-     site:'https://www.nojazzfest.com',yt:'https://www.youtube.com/results?search_query=New+Orleans+Jazz+Fest+2025',
-     socials:{tw:'@jazzfest',ig:'@nojazzfest',yt:'Jazz Fest'}},{name:'MONTREUX JAZZ',loc:'Montreux, Switzerland',date:'JUL 4–19, 2025',cap:'250K',hot:false,
-     desc:'Founded by Claude Nobs in 1967, Montreux Jazz Festival on the Swiss Riviera is a 16-day sublime marathon where jazz meets soul, rock, and electronic music — with the Alps and Lake Geneva forming the most breathtaking festival backdrop imaginable.',
-     img:'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1600&q=85&fit=crop',
-     site:'https://www.montreuxjazzfestival.com',yt:'https://www.youtube.com/results?search_query=Montreux+Jazz+Festival+2025',
-     socials:{tw:'@MontreuxJazz',ig:'@montreuxjazzfestival',yt:'Montreux Jazz Festival'}},
-    {name:'NORTH SEA JAZZ',loc:'Rotterdam, NL',date:'JUL 11–13, 2025',cap:'70K',hot:false,
-     desc:'The world\'s largest indoor jazz festival. MOJO Concerts\' North Sea Jazz at Ahoy Rotterdam packs 14 stages and 1,000 musicians into three astonishing days — spanning jazz, soul, funk, blues, and every sound that has ever touched them.',
-     img:'https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=1600&q=85&fit=crop',
-     site:'https://www.northseajazz.com',yt:'https://www.youtube.com/results?search_query=North+Sea+Jazz+Festival+2025',
-     socials:{tw:'@NorthSeaJazz',ig:'@northseajazz',yt:'North Sea Jazz'}},
-    {name:'NEWPORT JAZZ FEST',loc:'Rhode Island, USA',date:'AUG 1–3, 2025',cap:'10K',hot:false,
-     desc:'The original. Newport Jazz Festival, founded in 1954, is the oldest jazz festival in the world — and the one that changed everything. Fort Adams State Park\'s intimate setting preserves that founding spirit of daring, discovery, and pure artistry.',
-     img:'https://images.unsplash.com/photo-1474679270684-b5e00ddc76b1?w=1600&q=85&fit=crop',
-     site:'https://www.newportjazz.org',yt:'https://www.youtube.com/results?search_query=Newport+Jazz+Festival+2025',
-     socials:{tw:'@NewportJazzFest',ig:'@newportjazz',yt:'Newport Jazz Festival'}},
-    {name:'CHICAGO JAZZ FEST',loc:'Chicago, USA',date:'SEP 4–7, 2025',cap:'200K',hot:false,
-     desc:'Free since its founding in 1979, Chicago Jazz Fest at Millennium Park is a democratic celebration of the music Chicago helped define. Four days on the lakefront, featuring both established legends and the city\'s most vital emerging voices.',
-     img:'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1600&q=85&fit=crop',
-     site:'https://chicagojazzfestival.us',yt:'https://www.youtube.com/results?search_query=Chicago+Jazz+Festival+2025',
-     socials:{tw:'@ChiJazzFest',ig:'@chicagojazzfestival',yt:'Chicago Jazz Festival'}},
-    {name:'JAZZALDIA',loc:'San Sebastián, Spain',date:'JUL 23–27, 2025',cap:'150K',hot:true,
-     desc:'Europe\'s most charming jazz festival on the Basque coast. Jazzaldia drapes the stages of San Sebastián — including the legendary open-air Zurriola beach stage — in five nights of sublime programming where Basque culture and jazz intertwine.',
-     img:'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=1600&q=85&fit=crop',
-     site:'https://heinekenjazzaldia.eus',yt:'https://www.youtube.com/results?search_query=Jazzaldia+Festival+2025',
-     socials:{tw:'@jazzaldia',ig:'@jazzaldia',yt:'Jazzaldia'}},
-    {name:'MONTREAL JAZZ FEST',loc:'Montreal, Canada',date:'JUN 26 – JUL 5, 2025',cap:'3M',hot:true,
-     desc:'The most attended jazz festival on the planet. For 10 days, the Festival International de Jazz de Montréal transforms the city\'s Quartier des Spectacles into a world unto itself — 3,000 artists, 650 concerts, and most of it gloriously free.',
-     img:'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1600&q=85&fit=crop',
-     site:'https://www.montrealjazzfest.com',yt:'https://www.youtube.com/results?search_query=Montreal+Jazz+Festival+2025',
-     socials:{tw:'@MontrealjazzFest',ig:'@montrealjazzfest',yt:'Festival Jazz Montréal'}},
-    {name:'COPENHAGEN JAZZ',loc:'Copenhagen, DK',date:'JUL 4–13, 2025',cap:'250K',hot:false,
-     desc:'Ten days of jazz woven into the fabric of Copenhagen. Over 100 venues from concert halls to canal-side cafés — the festival dissolves into the city itself, making all of Copenhagen a stage. Scandinavian cool meets musical heat.',
-     img:'https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=1600&q=85&fit=crop',
-     site:'https://www.cphjazz.dk',yt:'https://www.youtube.com/results?search_query=Copenhagen+Jazz+Festival+2025',
-     socials:{tw:'@cphjazz',ig:'@cphjazz',yt:'Copenhagen Jazz Festival'}},
-  ],
-  indie:[
-    {name:'PRIMAVERA SOUND',loc:'Barcelona, Spain',date:'JUN 5–7, 2025',cap:'220K',hot:true,
-     desc:'The indie world\'s most critically esteemed festival. Primavera Sound at Parc del Fòrum pairs curatorial fearlessness with the Mediterranean at its back — a lineup that moves between the bleeding underground and the most vital pop artists of the moment.',
-     img:'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=1600&q=85&fit=crop',
-     site:'https://www.primaverasound.com',yt:'https://www.youtube.com/results?search_query=Primavera+Sound+2025+aftermovie',
-     socials:{tw:'@primavera_sound',ig:'@primaverasound',yt:'Primavera Sound'}},
-{name:'PITCHFORK FESTIVAL',loc:'Chicago, USA',date:'JUL 18–20, 2025',cap:'50K',hot:false,
-     desc:'Three days of indie\'s most artfully curated programming in Union Park. Pitchfork Music Festival carries the DNA of its media parent — intelligent, opinionated, deeply invested in the album as art form — into a genuinely beloved summer gathering.',
-     img:'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=1600&q=85&fit=crop',
-     site:'https://pitchforkmusicfestival.com',yt:'https://www.youtube.com/results?search_query=Pitchfork+Music+Festival+2025',
-     socials:{tw:'@pitchfork',ig:'@pitchforkmusicfestival',yt:'Pitchfork'}},
-    {name:'SXSW',loc:'Austin, Texas',date:'MAR 7–16, 2025',cap:'350K',hot:true,
-     desc:'The world\'s most important annual convergence of music, film, and technology. South by Southwest turns all of Austin into a stage for 10 days each March — 2,000 acts, countless showcases, and the perpetual possibility of witnessing something historic.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://www.sxsw.com',yt:'https://www.youtube.com/results?search_query=SXSW+2025+music+highlights',
-     socials:{tw:'@sxsw',ig:'@sxsw',yt:'SXSW'}},
-    {name:'ICELAND AIRWAVES',loc:'Reykjavik, Iceland',date:'NOV 5–8, 2025',cap:'20K',hot:false,
-     desc:'The world\'s most atmospheric music festival. Under the northern lights, in a country that produces more musicians per capita than anywhere else, Iceland Airwaves turns Reykjavík\'s bars, clubs, and concert halls into a discovery machine for four dark winter days.',
-     img:'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1600&q=85&fit=crop',
-     site:'https://icelandairwaves.is',yt:'https://www.youtube.com/results?search_query=Iceland+Airwaves+2025',
-     socials:{tw:'@IcelandAirwaves',ig:'@icelandairwaves',yt:'Iceland Airwaves'}},
-    {name:'LANEWAY FESTIVAL',loc:'Auckland, NZ',date:'FEB 1, 2025',cap:'15K',hot:false,
-     desc:'The Southern Hemisphere\'s finest international indie import. Laneway tours Australian and New Zealand cities each February with an unimpeachably strong indie lineup — a portal to the northern hemisphere\'s best music for antipodean audiences.',
-     img:'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1600&q=85&fit=crop',
-     site:'https://www.lanewayfestival.com',yt:'https://www.youtube.com/results?search_query=Laneway+Festival+2025',
-     socials:{tw:'@LanewayFest',ig:'@lanewayfestival',yt:'Laneway Festival'}},
-    {name:'FIELD DAY',loc:'London, UK',date:'JUN 7, 2025',cap:'10K',hot:false,
-     desc:'Victoria Park\'s one-day jewel. Field Day is London\'s most idiosyncratic day festival — a bill that has always chased the left-field over the obvious, creating an annual gathering of music lovers who trust the curation implicitly.',
-     img:'https://images.unsplash.com/photo-1574068468668-a05a11f871da?w=1600&q=85&fit=crop',
-     site:'https://fielddayfestivals.com',yt:'https://www.youtube.com/results?search_query=Field+Day+Festival+London+2025',
-     socials:{tw:'@fielddayfest',ig:'@fielddayfestivals',yt:'Field Day'}},
-    {name:'END OF THE ROAD',loc:'Dorset, UK',date:'AUG 28–31, 2025',cap:'15K',hot:true,
-     desc:'The festival that never disappoints. End of the Road in the Larmer Tree Gardens is British festival culture at its most beloved and intimate — four days of the best in alternative, folk, and indie, with a crowd that returns year after year.',
-     img:'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1600&q=85&fit=crop',
-     site:'https://www.endoftheroadfestival.com',yt:'https://www.youtube.com/results?search_query=End+of+the+Road+Festival+2025',
-     socials:{tw:'@EOTRfestival',ig:'@endoftheroadfestival',yt:'End of the Road'}},
-    {name:'FEST',loc:'Gainesville, USA',date:'OCT 30 – NOV 1, 2025',cap:'12K',hot:false,
-     desc:'The punk world\'s most essential annual gathering. The Fest takes over Gainesville, Florida for Halloween weekend with 400 bands across 20 venues — three days of punk, hardcore, and emo that function as a global family reunion for the underground.',
-     img:'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=1600&q=85&fit=crop',
-     site:'https://thefestfl.com',yt:'https://www.youtube.com/results?search_query=The+Fest+Gainesville+2025',
-     socials:{tw:'@FEST_Gainesville',ig:'@thefestfl',yt:'The Fest'}}
-  ],
-  afrobeats:[
-    {name:'AFRO NATION PORTUGAL',loc:'Portimão, Portugal',date:'JUL 3–5, 2025',cap:'80K',hot:true,
-     desc:'The world\'s #1 Afrobeats festival, born from a love letter to the diaspora. Afro Nation transforms Praia da Rocha\'s golden beach into an intercontinental explosion of Afrobeats, Afropop, Amapiano, and R&B — with the Atlantic as a backdrop.',
-     img:'https://images.unsplash.com/photo-1574068468668-a05a11f871da?w=1600&q=85&fit=crop',
-     site:'https://www.afronation.com',yt:'https://www.youtube.com/results?search_query=Afro+Nation+Portugal+2025+aftermovie',
-     socials:{tw:'@afronation',ig:'@afronation',yt:'Afro Nation'}},
-{name:'AFRO NATION GHANA',loc:'Accra, Ghana',date:'DEC 27–29, 2025',cap:'100K',hot:true,
-     desc:'A homecoming like no other. Afro Nation Ghana at Accra\'s beachfront is a monument to Pan-African unity — three nights where the diaspora returns home and the continent celebrates its own soundtrack with the ocean echoing every beat.',
-     img:'https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=1600&q=85&fit=crop',
-     site:'https://www.afronation.com',yt:'https://www.youtube.com/results?search_query=Afro+Nation+Ghana+2025',
-     socials:{tw:'@afronation',ig:'@afronation',yt:'Afro Nation'}},
-    {name:'LAGOS COUNTDOWN',loc:'Lagos, Nigeria',date:'DEC 29–31, 2025',cap:'50K',hot:false,
-     desc:'Nigeria\'s most anticipated end-of-year concert series. Lagos Countdown brings the biggest names in Afrobeats, Afropop, and Fuji together for three spectacular nights on the shores of Lagos — culminating in a midnight celebration that shakes the city.',
-     img:'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1600&q=85&fit=crop',
-     site:'https://www.lagoscountdown.com',yt:'https://www.youtube.com/results?search_query=Lagos+Countdown+2025',
-     socials:{tw:'@lagoscountdown',ig:'@lagoscountdown',yt:'Lagos Countdown'}},
-    {name:'DETTY DECEMBER',loc:'Accra, Ghana',date:'DEC 2025',cap:'MULTI',hot:true,
-     desc:'Not a single festival but a cultural season. Detty December is Ghana\'s month-long migration of the diaspora home — a constellation of concerts, beach parties, and events that make Accra the entertainment capital of Africa every December.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://twitter.com/search?q=dettydecember',yt:'https://www.youtube.com/results?search_query=Detty+December+Ghana+2025',
-     socials:{tw:'#DettyDecember',ig:'#dettydecember',yt:'Detty December'}},
-    {name:'AFROCHELLA',loc:'Accra, Ghana',date:'DEC 28, 2025',cap:'40K',hot:false,
-     desc:'Accra\'s cultural carnival. Now rebranded but no less essential, Afrochella at the El Wak Sports Stadium is Ghana\'s defining single-night concert event — a production that rivals anything the world\'s biggest festivals can offer.',
-     img:'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1600&q=85&fit=crop',
-     site:'https://afrochella.com',yt:'https://www.youtube.com/results?search_query=Afrochella+2025',
-     socials:{tw:'@AFROCHELLA',ig:'@afrochella',yt:'AFROCHELLA'}},
-    {name:'ONE AFRICA MUSIC FEST',loc:'Dubai, UAE',date:'OCT 2025',cap:'25K',hot:false,
-     desc:'Africa\'s sound in the Gulf. One Africa Music Fest brings the continent\'s biggest Afrobeats and highlife stars to Dubai — a bridge between Africa\'s global diaspora and the Middle East\'s growing appetite for the world\'s most energetic genre.',
-     img:'https://images.unsplash.com/photo-1474679270684-b5e00ddc76b1?w=1600&q=85&fit=crop',
-     site:'https://www.oneafricamusicfest.com',yt:'https://www.youtube.com/results?search_query=One+Africa+Music+Fest+2025',
-     socials:{tw:'@OneAfricaFest',ig:'@oneafricamusicfest',yt:'One Africa Music Fest'}},
-    {name:'FELABRATION',loc:'Lagos, Nigeria',date:'OCT 2025',cap:'30K',hot:true,
-     desc:'A living monument to Fela Kuti. Held annually at the Afrika Shrine in Lagos, Felabration is simultaneously a concert, a cultural festival, and a political rally — celebrating the godfather of Afrobeat and the revolution he embodied.',
-     img:'https://images.unsplash.com/photo-1574068468668-a05a11f871da?w=1600&q=85&fit=crop',
-     site:'https://felabration.net',yt:'https://www.youtube.com/results?search_query=Felabration+2025+Lagos',
-     socials:{tw:'@Felabration',ig:'@felabration',yt:'Felabration'}},
-    {name:'ABO MUSIC FESTIVAL',loc:'Johannesburg, SA',date:'JUL 2025',cap:'20K',hot:false,
-     desc:'Johannesburg\'s crossroads of sound. ABO Music Festival celebrates the confluence of Amapiano, Kwaito, Afrobeats, and jazz that makes South Africa\'s music scene one of the most explosively creative on the planet.',
-     img:'https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=1600&q=85&fit=crop',
-     site:'https://www.abomusicfestival.com',yt:'https://www.youtube.com/results?search_query=ABO+Music+Festival+Johannesburg+2025',
-     socials:{tw:'@AboFestival',ig:'@abomusicfestival',yt:'ABO Music Festival'}},
-  ],
-  latin:[
-    {name:'VIVE LATINO',loc:'Mexico City, MX',date:'MAR 21–23, 2025',cap:'180K',hot:true,
-     desc:'Latin America\'s most important rock and alternative festival. Vive Latino at the Foro Sol is a three-day national celebration — the pulse of Mexican youth culture, where rock en español, indie, and electronic collide with unstoppable energy.',
-     img:'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=1600&q=85&fit=crop',
-     site:'https://www.vivelatino.com.mx',yt:'https://www.youtube.com/results?search_query=Vive+Latino+2025+aftermovie',
-     socials:{tw:'@ViveLatino',ig:'@vivelatino',yt:'Vive Latino'}},
-{name:'CALLE OCHO FESTIVAL',loc:'Miami, USA',date:'MAR 9, 2025',cap:'650K',hot:false,
-     desc:'One of the world\'s largest street parties. Calle Ocho Festival in Miami\'s Little Havana spans 23 blocks of SW 8th Street for a single day of salsa, cumbia, reggaeton, and the full glorious spectrum of Latino culture. Attendance: everyone.',
-     img:'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=1600&q=85&fit=crop',
-     site:'https://carnavalmiami.com/calle-ocho',yt:'https://www.youtube.com/results?search_query=Calle+Ocho+Festival+Miami+2025',
-     socials:{tw:'@CalleOchoFest',ig:'@calleocho',yt:'Calle Ocho Festival'}},
-    {name:'ESTÉREO PICNIC',loc:'Bogotá, Colombia',date:'MAR 26–30, 2025',cap:'140K',hot:true,
-     desc:'Colombia\'s cultural crown jewel. Estéreo Picnic at Briceño\'s Parque de Los Sueños has become South America\'s most internationally recognised festival — five days in which Bogotá\'s altitude and passion make every set feel transcendent.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://www.estereopicnic.com',yt:'https://www.youtube.com/results?search_query=Estereo+Picnic+2025+aftermovie',
-     socials:{tw:'@estereopicnic',ig:'@estereopicnic',yt:'Estéreo Picnic'}},
-    {name:'CORONA CAPITAL',loc:'Mexico City, MX',date:'NOV 2025',cap:'200K',hot:false,
-     desc:'Mexico City\'s blockbuster alternative festival. Corona Capital at Autódromo Hermanos Rodríguez has become one of the world\'s great urban festivals — a November weekend that consistently delivers the most ambitious international lineup on the Latin American circuit.',
-     img:'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1600&q=85&fit=crop',
-     site:'https://www.coronacapital.com.mx',yt:'https://www.youtube.com/results?search_query=Corona+Capital+2025+aftermovie',
-     socials:{tw:'@CoronaCapital',ig:'@coronacapital',yt:'Corona Capital'}},
-    {name:'ASUNCIÓNICO',loc:'Asunción, Paraguay',date:'AUG 2025',cap:'50K',hot:false,
-     desc:'Paraguay\'s beloved music festival, bringing international and local artists together in the heart of Asunción. Asunciónico has become a symbol of the country\'s vibrant creative spirit and its growing place on the Latin American festival map.',
-     img:'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1600&q=85&fit=crop',
-     site:'https://www.asuncionico.com',yt:'https://www.youtube.com/results?search_query=Asuncionico+Festival+2025',
-     socials:{tw:'@Asuncionico',ig:'@asuncionico',yt:'Asunciónico'}},
-    {name:'COSQUÍN ROCK',loc:'Buenos Aires, AR',date:'MAR 15–16, 2025',cap:'120K',hot:false,
-     desc:'Argentina\'s rock institution. Born in the folklore heartland of Córdoba, Cosquín Rock has migrated to Buenos Aires but lost none of its fire — two days of Argentine rock, metal, and alternative music at full, glorious volume.',
-     img:'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=1600&q=85&fit=crop',
-     site:'https://www.cosquinrock.net',yt:'https://www.youtube.com/results?search_query=Cosquin+Rock+2025+aftermovie',
-     socials:{tw:'@CosquinRock',ig:'@cosquinrock',yt:'Cosquín Rock'}},
-    {name:'LOLLAPALOOZA CHILE',loc:'Santiago, Chile',date:'MAR 28–30, 2025',cap:'80K',hot:true,
-     desc:'The Chilean edition of the global behemoth. Lollapalooza Chile at Parque Bicentenario de Cerrillos is South America\'s most commercially powerful festival — and a weekend that routinely delivers performances among the year\'s finest.',
-     img:'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1600&q=85&fit=crop',
-     site:'https://www.lollapaloozacl.com',yt:'https://www.youtube.com/results?search_query=Lollapalooza+Chile+2025+aftermovie',
-     socials:{tw:'@LollapaloozaCL',ig:'@lollapaloozachile',yt:'Lollapalooza Chile'}},
-    {name:'BAHIDORÁ',loc:'Las Estacas, MX',date:'FEB 14–16, 2025',cap:'10K',hot:false,
-     desc:'Mexico\'s most beautiful festival. Bahidorá at Las Estacas Natural Park — a crystalline river running through tropical jungle — is a sensory feast where electronic, indie, and world music play against one of the most extraordinary natural settings in the Americas.',
-     img:'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1600&q=85&fit=crop',
-     site:'https://www.bahidora.com',yt:'https://www.youtube.com/results?search_query=Bahidora+Festival+2025',
-     socials:{tw:'@Bahidora',ig:'@bahidora',yt:'Bahidorá'}}
-  ],
-  metal:[
-    {name:'WACKEN OPEN AIR',loc:'Wacken, Germany',date:'JUL 31 – AUG 2, 2025',cap:'85K',hot:true,
-     desc:'The mecca of heavy metal. What began as a small German village festival in 1990 has become a religious pilgrimage for 85,000 metalheads — three days in which the tiny town of Wacken becomes the loudest place on Earth.',
-     img:'https://images.unsplash.com/photo-1598387846148-47e82ee120cc?w=1600&q=85&fit=crop',
-     site:'https://www.wacken.com',yt:'https://www.youtube.com/results?search_query=Wacken+Open+Air+2025+aftermovie',
-     socials:{tw:'@WackenOpenAir',ig:'@wackenopenair',yt:'Wacken Open Air'}},
-     {name:'Dynamo Open Air',loc:'Miami, Netherlands',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Graspop Metal Meeting',loc:'Miami, Belgium',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Mangualde',loc:'Miami, POrtugal',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Blood Stock Open Air',loc:'Miami, England',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Hellfest summer open air',loc:'Miami, France',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-     {name:'Welcome to Rockville',loc:'Miami, USA',date:'MAR 28–30, 2025',cap:'165K',hot:true,
-     desc:'The original electronic music festival, Ultra Miami has launched careers and shaped global dance culture since 1999. Set against the Biscayne Bay skyline, its Mainstage remains the most coveted slot in electronic music.',
-     img:'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=1600&q=85&fit=crop',
-     site:'https://ultramusicfestival.com',yt:'https://www.youtube.com/results?search_query=Ultra+Miami+2025+aftermovie',
-     socials:{tw:'@Ultra',ig:'@ultramusicfestival',yt:'Ultra Music Festival'}},
-{name:'DOWNLOAD FESTIVAL',loc:'Donington, UK',date:'JUN 6–8, 2025',cap:'100K',hot:false,
-     desc:'Donington Park has hosted heavy music since 1980 and Download carries that legacy proudly — three days of metal, rock, and everything between at the spiritual home of British heavy music, where every set feels like it was built for this very ground.',
-     img:'https://images.unsplash.com/photo-1598387846148-47e82ee120cc?w=1600&q=85&fit=crop',
-     site:'https://www.downloadfestival.co.uk',yt:'https://www.youtube.com/results?search_query=Download+Festival+2025+aftermovie',
-     socials:{tw:'@DownloadFest',ig:'@downloadfestival',yt:'Download Festival'}},
-    {name:'MARYLAND DEATHFEST',loc:'Baltimore, USA',date:'MAY 22–25, 2025',cap:'10K',hot:false,
-     desc:'The North American underground\'s holiest event. MDF is a no-frills, maximum-intensity gathering for death metal, grindcore, doom, and black metal — four days in Baltimore that function as both celebration and summit for the extreme music world.',
-     img:'https://images.unsplash.com/photo-1474679270684-b5e00ddc76b1?w=1600&q=85&fit=crop',
-     site:'https://www.marylanddeathfest.com',yt:'https://www.youtube.com/results?search_query=Maryland+Deathfest+2025',
-     socials:{tw:'@MDFestival',ig:'@marylanddeathfest',yt:'Maryland Deathfest'}},
-    {name:'BRUTAL ASSAULT',loc:'Josefov, Czechia',date:'AUG 6–9, 2025',cap:'15K',hot:false,
-     desc:'Metal in a military fortress. Brutal Assault takes place inside the stunning 18th-century Josefov military fortification in the Czech Republic — an extreme metal festival inside the walls of a baroque fort, four days of sonic warfare in perfect surroundings.',
-     img:'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=1600&q=85&fit=crop',
-     site:'https://brutalassault.cz',yt:'https://www.youtube.com/results?search_query=Brutal+Assault+2025+aftermovie',
-     socials:{tw:'@BrutalAssault',ig:'@brutalassaultfestival',yt:'Brutal Assault'}},
-    {name:'BLOODSTOCK',loc:'Derbyshire, UK',date:'AUG 7–10, 2025',cap:'20K',hot:false,
-     desc:'The UK\'s finest independent metal festival. Bloodstock Open Air in Derbyshire\'s Catton Park punches well above its weight — four days of carefully curated heavy music championed by a community that lives and breathes metal 365 days a year.',
-     img:'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=1600&q=85&fit=crop',
-     site:'https://www.bloodstock.uk.com',yt:'https://www.youtube.com/results?search_query=Bloodstock+Festival+2025',
-     socials:{tw:'@BOAFest',ig:'@bloodstockfestival',yt:'Bloodstock'}},
-    {name:'GRASPOP',loc:'Dessel, Belgium',date:'JUN 19–22, 2025',cap:'70K',hot:true,
-     desc:'Belgium\'s heavy crown. Graspop Metal Meeting draws 70,000 to the small town of Dessel for four days of the finest metal, hard rock, and alternative billing in Europe — a consistently excellent festival beloved for its warm, fanatical crowd.',
-     img:'https://images.unsplash.com/photo-1598387846148-47e82ee120cc?w=1600&q=85&fit=crop',
-     site:'https://www.graspop.be',yt:'https://www.youtube.com/results?search_query=Graspop+Metal+Meeting+2025+aftermovie',
-     socials:{tw:'@GraspopMetal',ig:'@graspopmetalmeeting',yt:'Graspop Metal Meeting'}},
-    {name:'SUMMER BREEZE',loc:'Dinkelsbühl, Germany',date:'AUG 13–16, 2025',cap:'45K',hot:false,
-     desc:'Germany\'s second-greatest metal gathering. Summer Breeze Open Air brings 45,000 to the medieval town of Dinkelsbühl for four days that balance mainstream heavy hitters with a deep underground programme — a perfectly balanced metal festival.',
-     img:'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=1600&q=85&fit=crop',
-     site:'https://www.summer-breeze.de',yt:'https://www.youtube.com/results?search_query=Summer+Breeze+Open+Air+2025',
-     socials:{tw:'@SummerBreeze_DE',ig:'@summerbreezeopenair',yt:'Summer Breeze Open Air'}},
-  ]
-};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// Global pool of artists for dynamic year-round scheduler generator
-const SCHEDULER_ARTISTS = [
-  { artist: 'Burna Boy', genre: 'Afrobeats', url: 'https://burnaboy.com' },
-  { artist: 'Charlotte de Witte', genre: 'Electronic', url: 'https://charlottedewitte.com' },
-  { artist: 'Asake', genre: 'Afrobeats', url: 'https://asakemusic.com' },
-  { artist: 'Kendrick Lamar', genre: 'Hip-Hop', url: 'https://kendricklamar.com' },
-  { artist: 'Arctic Monkeys', genre: 'Rock', url: 'https://arcticmonkeys.com' },
-  { artist: 'Wizkid', genre: 'Afrobeats', url: 'https://wizkidofficial.com' },
-  { artist: 'Peggy Gou', genre: 'Electronic', url: 'https://peggygou.com' },
-  { artist: 'Amaarae', genre: 'R&B', url: 'https://amaaraemusic.com' },
-  { artist: 'Black Sherif', genre: 'Afro-Fusion', url: 'https://blacksherif.com' },
-  { artist: 'Fred again..', genre: 'Electronic', url: 'https://fredagain.com' },
-  { artist: 'Tems', genre: 'R&B', url: 'https://tems.com' },
-  { artist: 'Rüfüs Du Sol', genre: 'Electronic', url: 'https://rufusdusol.com' },
-  { artist: 'Fontaines D.C.', genre: 'Indie', url: 'https://fontainesdc.com' },
-  { artist: 'Gojira', genre: 'Metal', url: 'https://gojira-music.com' },
-  { artist: 'Metallica', genre: 'Metal', url: 'https://metallica.com' },
-  { artist: 'Rosalía', genre: 'Latin', url: 'https://rosalia.com' }
-];
+async function apiGet(params) {
+  const r = await fetch(API_URL + '?' + new URLSearchParams(params));
+  if (!r.ok) throw new Error('API ' + r.status);
+  return r.json();
+}
+
+async function loadAllData() {
+  const d = await apiGet({ r: 'bootstrap' });
+  GENRES = d.genres || [];
+  FESTIVALS = d.festivals || {};
+  SCHEDULER_ARTISTS = d.artists || [];
+  ARENAS_DATABASE = d.arenas || [];
+  if (GENRES.length && !GENRES.some(g => g.id === activeGenre)) activeGenre = GENRES[0].id;
+}
+
+function safeUrl(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (/^https?:\/\//i.test(u)) return u;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return '';   // block javascript:, data:, etc.
+  return u;
+}
+
+// YouTube / Vimeo links are embedded; anything else is played with <video>
+function embedOf(url) {
+  let m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+  if (m) return 'https://player.vimeo.com/video/' + m[1];
+  return '';
+}
+
+// Render DB media items into a container. opts.onImage(url) makes image thumbnails clickable.
+function renderMediaInto(container, items, opts) {
+  opts = opts || {};
+  stopMedia(container);
+  container.innerHTML = '';
+  (items || []).forEach(m => {
+    const url = safeUrl(m.url);
+    if (!url) return;
+    let el;
+    if (m.kind === 'image') {
+      el = document.createElement(opts.onImage ? 'button' : 'div');
+      el.className = 'm-thumb' + (opts.onImage ? '' : ' static');
+      el.style.backgroundImage = "url('" + url.replace(/'/g, '%27') + "')";
+      el.title = m.title || '';
+      if (opts.onImage) el.addEventListener('click', () => {
+        container.querySelectorAll('.m-thumb').forEach(b => b.classList.remove('on'));
+        el.classList.add('on');
+        opts.onImage(url);
+      });
+    } else if (m.kind === 'video') {
+      const emb = embedOf(url);
+      if (emb) {
+        el = document.createElement('iframe');
+        el.className = 'm-video';
+        el.src = emb;
+        el.loading = 'lazy';
+        el.allow = 'accelerometer; encrypted-media; picture-in-picture; fullscreen';
+        el.setAttribute('allowfullscreen', '');
+        el.title = m.title || 'Video';
+      } else {
+        el = document.createElement('video');
+        el.className = 'm-video';
+        el.controls = true;
+        el.preload = 'metadata';
+        el.playsInline = true;
+        el.src = url;
+        const p = safeUrl(m.poster);
+        if (p) el.poster = p;
+      }
+    } else if (m.kind === 'audio') {
+      el = document.createElement('div');
+      el.className = 'm-audio';
+      const lbl = document.createElement('span');
+      lbl.textContent = '♫ ' + (m.title || 'Audio');
+      const au = document.createElement('audio');
+      au.controls = true;
+      au.preload = 'none';
+      au.src = url;
+      el.appendChild(lbl);
+      el.appendChild(au);
+    }
+    if (el) container.appendChild(el);
+  });
+}
+
+function stopMedia(container) {
+  if (!container) return;
+  container.querySelectorAll('audio,video').forEach(n => { try { n.pause(); } catch (e) {} });
+  container.querySelectorAll('iframe').forEach(n => { n.src = 'about:blank'; });
+}
+
+function showDataError() {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9000;background:rgba(255,68,102,.12);border:1px solid rgba(255,68,102,.4);color:#ff4466;font-family:var(--fm);font-size:.65rem;letter-spacing:.14em;padding:.6rem 1.2rem;border-radius:2px';
+  el.textContent = 'DATABASE LINK OFFLINE — COULD NOT LOAD DATA';
+  document.body.appendChild(el);
+}
 
 const EVENT_CLASSIFICATIONS = ['Tour', 'Guest Appearance', 'One-time Show'];
 
@@ -2485,84 +2161,7 @@ let activeCityName = 'LONDON';
 let activeCityGigs = [];
 let activeCityBaseCoords = { lat: 51.5074, lon: -0.1278 };
 
-const ARENAS_DATABASE = [
-  {
-    id: 'o2',
-    name: 'THE O2 ARENA',
-    loc: 'London, United Kingdom',
-    cap: '20,000',
-    occupancy: 88,
-    decibels: 104,
-    desc: 'The UK\'s premier structural dome, hosting legendary stadium-level arena shows. Known for advanced acoustics and breathtaking modular stage integration.',
-    img: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?w=800&q=80',
-    layoutSeed: 12
-  },
-  {
-    id: 'msg',
-    name: 'MADISON SQUARE GARDEN',
-    loc: 'New York City, USA',
-    cap: '20,789',
-    occupancy: 95,
-    decibels: 112,
-    desc: 'The World\'s Most Famous Arena. Sits in the absolute heartbeat of Manhattan, welcoming cultural icons and high-octane global media tours.',
-    img: 'https://images.unsplash.com/photo-1540039155733-5bb30b4f07dd?w=800&q=80',
-    layoutSeed: 44
-  },
-  {
-    id: 'wembley',
-    name: 'WEMBLEY STADIUM',
-    loc: 'London, United Kingdom',
-    cap: '90,000',
-    occupancy: 92,
-    decibels: 118,
-    desc: 'The iconic arch commands the horizon. Host to the grandest rock spectacles and historic global benefits. Absolute peak stadium amplification.',
-    img: 'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=800&q=80',
-    layoutSeed: 88
-  },
-  {
-    id: 'tokyo',
-    name: 'TOKYO DOME',
-    loc: 'Tokyo, Japan',
-    cap: '55,000',
-    occupancy: 81,
-    decibels: 98,
-    desc: 'The massive egg-shaped dome is the holy grail of eastern music venues. Integrates futuristic production screens and pristine ambient reverberation.',
-    img: '',
-    layoutSeed: 55
-  },
- {id: 'Radiocity',
-    name: 'Radio City',
-    loc: 'New York, USA',
-    cap: '55,000',
-    occupancy: 81,
-    decibels: 98,
-    desc: 'The massive egg-shaped dome is the holy grail of eastern music venues. Integrates futuristic production screens and pristine ambient reverberation.',
-    img: 'I',
-    layoutSeed: 55
-  },
-{ id: 'Sphr',
-    name: 'THE SPHERE',
-    loc: 'Las Vegas, USA',
-    cap: '55,000',
-    occupancy: 81,
-    decibels: 98,
-    desc: 'The massive egg-shaped dome is the holy grail of eastern music venues. Integrates futuristic production screens and pristine ambient reverberation.',
-    img: 'Images/Sphere.jpg',
-    layoutSeed: 55
-  },
-
-  {
-    id: 'eko',
-    name: 'EKO DOME',
-    loc: 'Lagos, Nigeria',
-    cap: '10,000',
-    occupancy: 90,
-    decibels: 110,
-    desc: 'The epicenter of West African luxury entertainment. Known for hosting the absolute finest in Afrobeats history, featuring dynamic and highly lively visual screens.',
-    img: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800&q=80',
-    layoutSeed: 22
-  }
-];
+let ARENAS_DATABASE = [];
 
 let selectedArenaId = 'o2';
 
@@ -2641,11 +2240,11 @@ function buildFestivals() {
       c.className = 'fcard';
       var hotBadge = f.hot ? '<span class="fbadge trending">⚡ TRENDING</span>' : '';
       c.innerHTML = 
-        '<div class="fcard-date">' + f.date + '</div>' +
-        '<div class="fcard-name">' + f.name + '</div>' +
-        '<div class="fcard-loc">⬡ ' + f.loc + '</div>' +
+        '<div class="fcard-date">' + esc(f.date) + '</div>' +
+        '<div class="fcard-name">' + esc(f.name) + '</div>' +
+        '<div class="fcard-loc">⬡ ' + esc(f.loc) + '</div>' +
         '<div class="fcard-meta">' +
-          '<span class="fbadge">' + f.cap + '</span>' +
+          '<span class="fbadge">' + esc(f.cap) + '</span>' +
           hotBadge +
         '</div>' +
         '<div class="fcard-cta">VIEW DETAILS →</div>';
@@ -2710,6 +2309,7 @@ function generateAnnualGigsForCity(city, baseLat = 51.5074, baseLon = -0.1278) {
       genre: artistObj.genre,
       classification: classification,
       url: artistObj.url,
+      media: artistObj.media || [],
       lat: offsetLat,
       lon: offsetLon
     });
@@ -2718,8 +2318,22 @@ function generateAnnualGigsForCity(city, baseLat = 51.5074, baseLon = -0.1278) {
   activeCityGigs.sort((a,b) => (a.month - b.month) || (parseInt(a.day) - parseInt(b.day)));
 }
 
+// Prefer real gigs stored in MySQL for the city; fall back to generating from DB artists + arenas
+async function applyCityGigs(city, lat, lon) {
+  try {
+    const rows = await apiGet({ r: 'gigs', city: city });
+    if (Array.isArray(rows) && rows.length) {
+      activeCityName = city.toUpperCase();
+      activeCityBaseCoords = { lat: lat, lon: lon };
+      activeCityGigs = rows;
+      return;
+    }
+  } catch (e) { console.warn('Gig lookup failed, generating schedule', e); }
+  generateAnnualGigsForCity(city, lat, lon);
+}
+
 function getGigsForActiveMonth() {
-  return activeCityGigs.filter(g => g.month === cM);
+  return activeCityGigs.filter(g => g.month === cM && (!g.year || g.year === cY));
 }
 
 function drawCal() {
@@ -2727,7 +2341,7 @@ function drawCal() {
   const g = document.getElementById('calGrid');
   
   const currentMonthGigs = getGigsForActiveMonth();
-  const gigDaysSet = new Set(currentMonthGigs.map(g => parseInt(g.day)));
+  const gigDaysSet = new Set(currentMonthGigs.map(g => parseInt(g.day, 10)));
 
   const fd = new Date(cY, cM, 1).getDay();
   const dim = new Date(cY, cM + 1, 0).getDate();
@@ -2753,7 +2367,7 @@ function drawCal() {
 
 function focusOnGigDate(day) {
   const targetDay = String(day).padStart(2, '0');
-  const matchedGigs = activeCityGigs.filter(g => g.month === cM && g.day === targetDay);
+  const matchedGigs = activeCityGigs.filter(g => g.month === cM && g.day === targetDay && (!g.year || g.year === cY));
   if(matchedGigs.length > 0) {
     renderGigsList(matchedGigs, `${MNAMES[cM]} ${day} GIGS — ${activeCityName}`);
   } else {
@@ -2782,16 +2396,16 @@ function renderGigsList(gigsArr, titleOverride) {
   }
 
   listEl.innerHTML = gigsArr.map(g => {
-    return '<div class="gig-item" onclick="openGigModal(\'' + g.id + '\')">' +
+    return '<div class="gig-item" onclick="openGigModal(\'' + esc(g.id) + '\')">' +
       '<div class="gig-db">' +
         '<div class="gig-dd">' + g.day + '</div>' +
         '<div class="gig-dm">' + g.mo + '</div>' +
       '</div>' +
       '<div class="gig-info">' +
-        '<div class="gig-artist">' + g.artist + '</div>' +
-        '<div class="gig-venue">' + g.venue + '</div>' +
+        '<div class="gig-artist">' + esc(g.artist) + '</div>' +
+        '<div class="gig-venue">' + esc(g.venue) + '</div>' +
       '</div>' +
-      '<div class="gig-tag">' + g.genre + '</div>' +
+      '<div class="gig-tag">' + esc(g.genre) + '</div>' +
     '</div>';
   }).join('');
 }
@@ -3355,7 +2969,7 @@ async function doSearch() {
       document.getElementById('hudWeather').textContent = "PULLING DATA...";
       fetchMeteoDiagnostics(la, lo, "hudWeather");
 
-      generateAnnualGigsForCity(parts[0], la, lo);
+      await applyCityGigs(parts[0], la, lo);
       drawCal();
       renderGigsList(getGigsForActiveMonth());
 
@@ -3376,7 +2990,8 @@ const HL_DURATION  = 4200;
 const HL_ENTER_MS  = 900;
 const HL_LEAVE_MS  = 750;
 
-const HL_POOL = (() => {
+let HL_POOL = [];
+function buildHlPool() {
   const pool = [];
   Object.entries(FESTIVALS).forEach(([genreId, list]) => {
     const genre = GENRES.find(g => g.id === genreId);
@@ -3386,8 +3001,8 @@ const HL_POOL = (() => {
     const j = (i * 1103515245 + 12345) % (i + 1);
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool;
-})();
+  HL_POOL = pool;
+}
 
 let hlIndex = 0;
 let hlTimer = null;
@@ -3397,11 +3012,11 @@ function buildHlSlide(item, idx) {
   el.className = 'hl-slide';
   
   const eventNameHtml = item.name.split(' ').map((w, i) => {
-    return i === 0 ? '<strong>' + w + '</strong>' : '<span>' + w + '</span>';
+    return i === 0 ? '<strong>' + esc(w) + '</strong>' : '<span>' + esc(w) + '</span>';
   }).join(' ');
 
   el.innerHTML = `
-    <div class="hl-bg-name">${item.name}</div>
+    <div class="hl-bg-name">${esc(item.name)}</div>
     <div class="hl-detail">
       <div class="hl-genre-tag">// ${item.genre}</div>
       <div class="hl-event-name">
@@ -3452,6 +3067,7 @@ function hlShow(item, idx) {
 }
 
 function initHighlights() {
+  if (!HL_POOL.length) return;
   hlShow(HL_POOL[hlIndex], hlIndex);
 }
 
@@ -3484,8 +3100,12 @@ function openModal(f, genreName) {
   descEl.textContent = f.desc || 'An unforgettable celebration of music, art, and culture.';
   document.getElementById('fmodal-panel').setAttribute('data-name', f.name);
 
-  if (f.img) {
-    imgEl.style.backgroundImage = "url('" + f.img + "')";
+  renderMediaInto(document.getElementById('fmodal-media'), f.media, {
+    onImage: url => { imgEl.style.animation = 'none'; imgEl.style.backgroundImage = "url('" + url.replace(/'/g, '%27') + "')"; }
+  });
+
+  if (f.img && safeUrl(f.img)) {
+    imgEl.style.backgroundImage = "url('" + safeUrl(f.img).replace(/'/g, '%27') + "')";
   } else {
     imgEl.style.backgroundImage = 'linear-gradient(135deg,#020d20,#041530,#010810)';
   }
@@ -3527,6 +3147,7 @@ function closeModal() {
   modal.classList.remove('open');
   document.body.style.overflow = '';
   document.getElementById('fmodal-trending-badge').classList.remove('show');
+  stopMedia(document.getElementById('fmodal-media'));
   stopFModalParticles();
   
   setTimeout(() => {
@@ -3584,13 +3205,14 @@ function openGigModal(gigId) {
   document.getElementById('gmodalType').textContent = gig.classification.toUpperCase();
   document.getElementById('gmodalTitle').textContent = gig.artist.toUpperCase();
   document.getElementById('gmodalVenue').textContent = gig.venue;
-  document.getElementById('gmodalDate').textContent = gig.day + " " + gig.mo + " 2025";
+  document.getElementById('gmodalDate').textContent = gig.day + " " + gig.mo + " " + (gig.year || cY);
   document.getElementById('gmodalGenre').textContent = gig.genre.toUpperCase();
   
   document.getElementById('gmodalTicketBtn').href = "https://www.google.com/search?q=" + encodeURIComponent(gig.artist + ' tickets ' + gig.venue);
   document.getElementById('gmodalSiteBtn').href = gig.url;
 
   // Smoothly open left-anchored modal panel
+  renderMediaInto(document.getElementById('gmodalMedia'), gig.media);
   document.getElementById('gmodal').classList.add('open');
 
   // Trigger high-resolution tactical 3D zoom and face matching target coordinate offset
@@ -3612,6 +3234,7 @@ function openGigModal(gigId) {
 
 function closeGigModal() {
   document.getElementById('gmodal').classList.remove('open');
+  stopMedia(document.getElementById('gmodalMedia'));
 
   // Smoothly revert globe back to orbital view and resume idle rotation
   targetCameraZ = 2.8;
@@ -3641,7 +3264,7 @@ let blueprintCtx, blueprintInterval, blueprintAngle = 0;
 
 function populateArenasSelector() {
   const sel = document.getElementById('arenaSelector');
-  sel.innerHTML = ARENAS_DATABASE.map(a => `<option value="${a.id}">${a.name} — ${a.loc.toUpperCase()}</option>`).join('');
+  sel.innerHTML = ARENAS_DATABASE.map(a => `<option value="${esc(a.id)}">${esc(a.name)} — ${esc(a.loc.toUpperCase())}</option>`).join('');
 }
 
 function selectArena(id) {
@@ -3649,7 +3272,11 @@ function selectArena(id) {
   const arena = ARENAS_DATABASE.find(a => a.id === id);
   if(!arena) return;
 
-  document.getElementById('arenaPhoto').style.backgroundImage = "url('" + arena.img + "')";
+  const arenaPhotoEl = document.getElementById('arenaPhoto');
+  arenaPhotoEl.style.backgroundImage = safeUrl(arena.img) ? "url('" + safeUrl(arena.img).replace(/'/g, '%27') + "')" : '';
+  renderMediaInto(document.getElementById('arenaMedia'), arena.media, {
+    onImage: url => { arenaPhotoEl.style.backgroundImage = "url('" + url.replace(/'/g, '%27') + "')"; }
+  });
   document.getElementById('arenaCapacity').textContent = `EST. CAPACITY: ${arena.cap}`;
   document.getElementById('arenaName').textContent = arena.name;
   document.getElementById('arenaLoc').textContent = `⬡ ${arena.loc}`;
@@ -3704,7 +3331,7 @@ function generateArenaSchedule(arena) {
   }
 }
 
-function openDynamicBooking(artist, arenaName, dateString) {
+function openDynamicBooking(artist, arenaName, dateString, media) {
   document.getElementById('gmodalType').textContent = "SEAT DISPATCH RESERVATION";
   document.getElementById('gmodalTitle').textContent = artist.toUpperCase();
   document.getElementById('gmodalVenue').textContent = `${arenaName} (SEC FLOOR_3A)`;
@@ -3714,12 +3341,17 @@ function openDynamicBooking(artist, arenaName, dateString) {
   document.getElementById('gmodalTicketBtn').href = "https://www.google.com/search?q=" + encodeURIComponent(artist + " " + arenaName + " tickets");
   document.getElementById('gmodalSiteBtn').href = '#';
 
+  if (!media) {
+    const a = SCHEDULER_ARTISTS.find(x => x.artist === artist);
+    media = a ? a.media : [];
+  }
+  renderMediaInto(document.getElementById('gmodalMedia'), media);
   document.getElementById('gmodal').classList.add('open');
 }
 
 function triggerArenaBooking() {
   const arena = ARENAS_DATABASE.find(a => a.id === selectedArenaId);
-  openDynamicBooking("GLOBAL ARENA PASS", arena.name, "ANNUAL CYCLE");
+  openDynamicBooking("GLOBAL ARENA PASS", arena.name, "ANNUAL CYCLE", arena.media);
 }
 
 function initArenaBlueprintCanvas(layoutSeed) {
@@ -3844,21 +3476,29 @@ document.addEventListener('keydown', e => {
 /* ══════════════════════════════════════════
    INITIALIZATION PIPELINE
 ══════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    await loadAllData();
+  } catch (err) {
+    console.error(err);
+    showDataError();
+  }
+
   buildFestivals();
-  
-  // Initialize default core parameters (London Node)
-  generateAnnualGigsForCity('LONDON', 51.5074, -0.1278);
+
+  // Default city (London node): DB gigs if present, else generated from DB artists + arenas
+  await applyCityGigs('LONDON', 51.5074, -0.1278);
   drawCal();
   renderGigsList(getGigsForActiveMonth());
-  
+
   populateArenasSelector();
-  selectArena('o2');
+  if (ARENAS_DATABASE.length) selectArena(ARENAS_DATABASE[0].id);
 
   initGlobe();
-  
+
+  buildHlPool();
   initHighlights();
-  
+
   // Start Geolocation-based weather telemetry system
   initLocalMeteo();
 });

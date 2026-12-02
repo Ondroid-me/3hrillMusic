@@ -1,9 +1,9 @@
 {
-  "name": "3hrill-gigs",
+  "name": "3hrillgigs",
   "pages_build_output_dir": ".",
   "compatibility_date": "2026-11-27",
   "d1_databases": [
-    { "binding": "DB", "database_name": "3hrill-gigs", "database_id": "fa8a0a35-1774-46bd-b68d-dc7008dc9d6b" }
+    { "binding": "DB", "database_name": "3hrillgigs", "database_id": "fa8a0a35-1774-46bd-b68d-dc7008dc9d6b" }
   ]
 }
     

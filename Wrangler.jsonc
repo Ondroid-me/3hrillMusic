@@ -1,14 +1,10 @@
 {
   "name": "3hrill-gigs",
-  "pages_build_output_dir": "./public",
+  "pages_build_output_dir": ".",
   "compatibility_date": "2026-11-27",
-  // Replace database_id with the id printed by: npx wrangler d1 create 3hrill-gigs
   "d1_databases": [
-    {
-      "binding": "DB",
-      "database_id": "fa8a0a35-1774-46bd-b68d-dc7008dc9d6b"
-    }
-  ],
+    { "binding": "DB", "database_name": "3hrill-gigs", "database_id": "fa8a0a35-1774-46bd-b68d-dc7008dc9d6b" }
+  ]
 }
-
+    
 

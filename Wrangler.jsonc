@@ -7,6 +7,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+
   "d1_databases": [
     { "binding": "DB", "database_name": "3hrillgigs", "database_id": "fa8a0a35-1774-46bd-b68d-dc7008dc9d6b" }
   ]

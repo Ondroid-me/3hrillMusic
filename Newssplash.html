@@ -1432,8 +1432,8 @@ try {
       `Scraped ${json.scrapedAt ? new Date(json.scrapedAt).toLocaleTimeString() : 'just now'} · ${articles.length} articles`;
   } catch (err) {
     console.error(`[${zone}]`, err);
-    grid.innerHTML = `<div class="error-state"><h3>SCRAPER UNREACHABLE</h3><p>${err.message}<br><br>The scraper Worker could not be reached. Check that <code>pulse-worker.3hrillmusic.workers.dev</code> is live.</p></div>`;
-    showToast(`Backend error: ${err.message}`, 'warn');
+    grid.innerHTML = `<div class="error-state"><h3>SERVER UNREACHABLE</h3></div>`;
+    showToast('Server unreachable', 'warn');
   } finally {
     isLoading[zone] = false;
   }
@@ -1664,5 +1664,137 @@ document.getElementById('sitemapBtn').addEventListener('keydown', e => {
         </div>
     </div>
 </div>
+<!-- THE PULSE UPDATE: paste this whole block just before </body> in newssplash.html -->
+<style>
+/* Full images: natural size, shrunk only when too big, never cropped */
+.ncard-img{height:auto;min-height:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,14,.6)}
+.ncard-img::after{display:none}
+.ncard.hero .ncard-img{min-height:0}
+.ncard-img img{display:block;width:auto;height:auto;max-width:100%;max-height:520px}
+.ncard.feature{display:flex;flex-direction:column}
+.ncard.feature .ncard-body{flex:1;height:auto}
+.ncard.feature.batch{grid-column:span 1}
+#art-body img{display:block;width:auto!important;height:auto;max-width:100%;margin-left:auto;margin-right:auto}
+
+/* Remove the "Scraped ..." time stamp */
+#lastUpdated{display:none}
+.refresh-row{justify-content:center}
+.refresh-btn:disabled{opacity:.5;cursor:wait}
+</style>
+
+<script>
+(function () {
+  const BATCH = 8;
+  const ZONE_NAMES = ['hot', 'warm', 'cold'];
+
+  /* ── Put a real <img> in every image card ── */
+  function addImage(card, a, idx) {
+    const box = card.querySelector('.ncard-img');
+    if (!box || box.querySelector('img')) return;
+    const img = document.createElement('img');
+    img.alt = '';
+    img.onerror = () => { img.onerror = null; img.src = imgFor(idx); };
+    img.src = a.image || imgFor(idx);
+    box.removeAttribute('style');
+    box.prepend(img);
+  }
+
+  const baseMakeCard = makeCard;
+  makeCard = function (a, type, idx, zone) {
+    const card = baseMakeCard(a, type, idx, zone);
+    addImage(card, a, idx);
+    return card;
+  };
+
+  /* ── Fetch: append new stories below the loaded ones ── */
+  const keyOf = a => (a.url && a.url !== '#') ? a.url : a.headline;
+
+  function ago(published) {
+    if (!published) return 'Recently';
+    const s = Math.max(0, Date.now() / 1000 - published);
+    return s < 3600 ? Math.max(1, Math.floor(s / 60)) + 'm ago'
+         : s < 86400 ? Math.floor(s / 3600) + 'h ago'
+         : Math.floor(s / 86400) + 'd ago';
+  }
+
+  async function getJSON(url) {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function appendBatch(zone, feed) {
+    if (isLoading[zone]) return 0;
+    isLoading[zone] = true;
+    try {
+      let apiList = null;
+      try { apiList = (await getJSON(`${API}/api/news?zone=${zone}`)).articles || []; } catch (_) {}
+      if (!apiList && !feed) throw new Error('Server unreachable');
+
+      const feedList = ((feed && feed.zones && feed.zones[zone]) || [])
+        .map(a => ({ ...a, timeAgo: ago(a.published) }));
+
+      const shown = zoneData[zone] || [];
+      const seen = new Set(shown.map(keyOf));
+      const fresh = [];
+      for (const a of [...(apiList || []), ...feedList]) {
+        if (fresh.length === BATCH) break;
+        if (seen.has(keyOf(a))) continue;
+        seen.add(keyOf(a));
+        fresh.push({ ...a, tagClass: a.tagClass || ZONES[zone].tagClass });
+      }
+      if (!fresh.length) return 0;
+
+      const grid = document.getElementById('grid-' + zone);
+      if (!shown.length) {
+        renderZone(zone, fresh);
+      } else {
+        const divider = document.createElement('div');
+        divider.className = 'batch-divider';
+        divider.innerHTML = `<div class="batch-divider-line"></div><div class="batch-divider-label">New ${zone} stories</div><div class="batch-divider-line"></div>`;
+        grid.appendChild(divider);
+        fresh.forEach((a, i) => {
+          const card = makeCard(a, 'feature', shown.length + i, zone);
+          card.classList.add('batch');
+          grid.appendChild(card);
+        });
+      }
+      zoneData[zone] = [...shown, ...fresh];
+      return fresh.length;
+    } finally {
+      isLoading[zone] = false;
+    }
+  }
+
+  /* Swap the button to drop the old "Refresh All" click handler */
+  const oldBtn = document.getElementById('refreshBtn');
+  const btn = oldBtn.cloneNode(true);
+  oldBtn.replaceWith(btn);
+  const icon = btn.querySelector('svg').outerHTML;
+  const setLabel = text => { btn.innerHTML = icon + ' ' + text; };
+  setLabel('Fetch');
+
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    setLabel('Fetching…');
+    try {
+      try { await fetch(`${API}/api/refresh`); } catch (_) {}
+      let feed = null;
+      try { feed = await getJSON(`${API}/feed.json?t=${Date.now()}`); } catch (_) {}
+
+      const results = await Promise.allSettled(ZONE_NAMES.map(z => appendBatch(z, feed)));
+      const added = results.reduce((n, r) => n + (r.value || 0), 0);
+      const failed = results.some(r => r.status === 'rejected');
+
+      updateTicker();
+      if (added) showToast(`${added} new stories added`);
+      else showToast(failed ? 'Server unreachable' : 'No new stories yet', 'warn');
+    } finally {
+      btn.disabled = false;
+      setLabel('Fetch');
+    }
+  });
+})();
+</script>
 </body>
 </html>

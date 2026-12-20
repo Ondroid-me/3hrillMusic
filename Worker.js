@@ -135,11 +135,39 @@ async function handleApi(request, env) {
   }
 }
 
+
+// GET /api/3hrillgigs?r=status — plain-English health check (worker, binding, tables). Safe to keep or delete.
+async function status(env) {
+  const out = { worker: 'running', binding_DB: !!env.DB, binding_ASSETS: !!env.ASSETS };
+  if (!env.DB) {
+    out.next = 'The D1 binding named DB is not attached. In wrangler.jsonc set d1_databases to {"binding":"DB","database_name":"db1","database_id":"<real id of db1>"}, commit, and wait for the redeploy.';
+  } else {
+    try {
+      const t = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all();
+      out.tables = (t.results || []).map(r => r.name);
+      if (!out.tables.includes('festivals')) {
+        out.next = 'Connected to a database with no 3HRILL tables. Either 3hrill-all.sql was not run in this database, or database_id points at a different database.';
+      } else {
+        const c = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM festivals) AS festivals, (SELECT COUNT(*) FROM artists) AS artists, (SELECT COUNT(*) FROM arenas) AS arenas, (SELECT COUNT(*) FROM media) AS media').first();
+        out.counts = c;
+        out.next = c.festivals > 0 ? 'Everything is connected. Open /api/3hrillgigs?r=bootstrap.' : 'Tables exist but are empty. Run the INSERT part of 3hrill-all.sql again.';
+      }
+    } catch (e) {
+      out.database_error = String((e && e.message) || e);
+      out.next = 'The binding exists but the query failed. Check database_id is the id of db1 and that db1 is in this Cloudflare account.';
+    }
+  }
+  return new Response(JSON.stringify(out, null, 2), {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/3hrillgigs') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Method not allowed' }, 405);
+      if (new URL(request.url).searchParams.get('r') === 'status') return status(env);
       return handleApi(request, env);
     }
     return env.ASSETS.fetch(request);   // the page, images and media in public/

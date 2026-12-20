@@ -1,7 +1,7 @@
 {
-  "name": "3hrillgigs",
+  "name": "db1",
   "main": "worker.js",
-  "compatibility_date": "2026-11-27",
+  "compatibility_date": "2026-12-20",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -9,7 +9,7 @@
   },
 
   "d1_databases": [
-    { "binding": "DB", "database_name": "3hrillgigs", "database_id": "fa8a0a35-1774-46bd-b68d-dc7008dc9d6b" }
+    { "binding": "DB", "database_name": "db1", "database_id": "15b2fbc3-dbfb-4773-9de4-ee50bc2884c8" }
   ]
 }
  

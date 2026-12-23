@@ -1,5 +1,11 @@
-{
-  // ...
+{ "name": "YOUR-WORKER-NAME",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+   },// ...
   "d1_databases": [
     {
       "binding": "DB",

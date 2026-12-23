@@ -1,6 +1,6 @@
-{ "name": "YOUR-WORKER-NAME",
+{ "name": "3hrillgigs",
   "main": "worker.js",
-  "compatibility_date": "2026-11-27",
+  "compatibility_date": "2026-12-23",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -8,7 +8,7 @@
    },// ...
   "d1_databases": [
     {
-      "binding": "DB",
+      "binding": "DB","database_name": "db1",
       "database_id": "15b2fbc3-dbfb-4773-9de4-ee50bc2884c8"
     }
   ],

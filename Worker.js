@@ -48,8 +48,8 @@ async function getFestivals(db, mm) {
     (out[r.genre_id] ||= []).push({
       id: r.id, name: r.name, loc: r.location, date: r.date_label, cap: r.capacity,
       hot: !!r.is_hot, desc: r.description, img: coverOf(media), media,
-      site: r.site_url, yt: r.youtube_url,
-      socials: { tw: r.social_twitter, ig: r.social_instagram, yt: r.social_youtube },
+      site: safeUrl(r.site_url), yt: safeUrl(r.youtube_url),
+      socials: { tw: safeUrl(r.social_twitter), ig: safeUrl(r.social_instagram), yt: safeUrl(r.social_youtube) },
     });
   }
   return out;
@@ -59,7 +59,7 @@ async function getArtists(db, mm) {
   const rows = await all(db, 'SELECT id, name, genre, url FROM artists WHERE is_active = 1 ORDER BY id');
   return rows.map(r => {
     const media = mediaFor(mm, 'artist', r.id);
-    return { id: r.id, artist: r.name, genre: r.genre, url: r.url, img: coverOf(media), media };
+    return { id: r.id, artist: r.name, genre: r.genre, url: safeUrl(r.url), img: coverOf(media), media };
   });
 }
 
@@ -88,7 +88,7 @@ async function getGigs(db, city, mm) {
     const media = [...mediaFor(mm, 'gig', r.id), ...mediaFor(mm, 'artist', r.artist_id)];
     return {
       id: 'db-' + r.id, day: String(d).padStart(2, '0'), month: m - 1, year: y, mo: MONTHS[m - 1],
-      artist: r.artist, venue: r.venue, genre: r.genre, classification: r.classification, url: r.url,
+      artist: r.artist, venue: r.venue, genre: r.genre, classification: r.classification, url: safeUrl(r.url),
       lat: Number(r.lat), lon: Number(r.lon), img: coverOf(media), media,
     };
   });

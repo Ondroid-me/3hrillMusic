@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title src="Images/3hrill.png">3HRILL GIGS</title>
-<script src="Index.js"></script>
-<script src="Worker.js"></script>
+
+
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
@@ -2049,8 +2049,8 @@ const WEATHER_CODES = {
 /* ══════════════════════════════════════════
    DATA SYSTEMS
 ══════════════════════════════════════════ */
-/* All content below is loaded from MySQL via api/index.php */
-const API_URL = '/api';
+/* All content below is loaded from Cloudflare D1 via worker.js */
+const API_URL = '/api/3hrillgigs';
 let GENRES = [];
 let FESTIVALS = {};
 let SCHEDULER_ARTISTS = [];

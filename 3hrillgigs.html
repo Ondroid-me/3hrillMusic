@@ -2049,170 +2049,84 @@ const WEATHER_CODES = {
 /* ══════════════════════════════════════════
    DATA SYSTEMS
 ══════════════════════════════════════════ */
-/* All content below is loaded from Cloudflare D1 via worker.js */
-// Replace with your Worker's workers.dev address
-const API_URL = 'https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/api/3hrillgigs';
+<script>
+/* ── API ───────────────────────────────────────────── */
+// Real Worker URL for the Gigs page
+const API_URL = 'https://3hrillgigs.3hrillmusic.workers.dev/api/3hrillgigs';
+
 let GENRES = [];
 let FESTIVALS = {};
 let SCHEDULER_ARTISTS = [];
+let ARENAS_DATABASE = [];
 
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
 
 async function apiGet(params) {
-  const r = await fetch(API_URL + '?' + new URLSearchParams(params));
-  if (!r.ok) throw new Error('API ' + r.status);
-  return r.json();
+  const url = API_URL + '?' + new URLSearchParams(params);
+  let r;
+  try {
+    r = await fetch(url, { method: 'GET', headers: { 'Accept': 'application/json' } });
+  } catch (e) {
+    throw new Error('Network error reaching Worker: ' + e.message);
+  }
+  if (!r.ok) {
+    let body = '';
+    try { body = await r.text(); } catch {}
+    throw new Error('API ' + r.status + (body ? ' — ' + body.slice(0, 200) : ''));
+  }
+  try { return await r.json(); }
+  catch (e) { throw new Error('Invalid JSON from API: ' + e.message); }
 }
 
 async function loadAllData() {
   const d = await apiGet({ r: 'bootstrap' });
-  GENRES = d.genres || [];
-  FESTIVALS = d.festivals || {};
-  SCHEDULER_ARTISTS = d.artists || [];
-  ARENAS_DATABASE = d.arenas || [];
-  if (GENRES.length && !GENRES.some(g => g.id === activeGenre)) activeGenre = GENRES[0].id;
+  GENRES            = Array.isArray(d.genres)    ? d.genres    : [];
+  FESTIVALS         = d.festivals && typeof d.festivals === 'object' ? d.festivals : {};
+  SCHEDULER_ARTISTS = Array.isArray(d.artists)   ? d.artists   : [];
+  ARENAS_DATABASE   = Array.isArray(d.arenas)    ? d.arenas    : [];
+
+  if (GENRES.length && !GENRES.some(g => g.id === activeGenre)) {
+    activeGenre = GENRES[0].id;
+  }
+  if (ARENAS_DATABASE.length && !ARENAS_DATABASE.some(a => a.id === selectedArenaId)) {
+    selectedArenaId = ARENAS_DATABASE[0].id;
+  }
 }
 
-function safeUrl(u) {
-  u = String(u || '').trim();
-  if (!u) return '';
-  if (/^https?:\/\//i.test(u)) return u;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return '';   // block javascript:, data:, etc.
-  return u;
+function showDataError(msg) {
+  let el = document.getElementById('__dataErr');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = '__dataErr';
+    el.style.cssText =
+      'position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9000;' +
+      'background:rgba(255,68,102,.12);border:1px solid rgba(255,68,102,.4);' +
+      'color:#ff4466;font-family:var(--fm);font-size:.65rem;letter-spacing:.14em;' +
+      'padding:.6rem 1.2rem;border-radius:2px;max-width:90vw;text-align:center';
+    document.body.appendChild(el);
+  }
+  el.textContent = 'DATABASE LINK OFFLINE — ' + (msg || 'COULD NOT LOAD DATA');
 }
 
-// YouTube / Vimeo links are embedded; anything else is played with <video>
-function embedOf(url) {
-  let m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
-  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1];
-  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
-  if (m) return 'https://player.vimeo.com/video/' + m[1];
-  return '';
-}
-
-// Render DB media items into a container. opts.onImage(url) makes image thumbnails clickable.
-function renderMediaInto(container, items, opts) {
-  opts = opts || {};
-  stopMedia(container);
-  container.innerHTML = '';
-  (items || []).forEach(m => {
-    const url = safeUrl(m.url);
-    if (!url) return;
-    let el;
-    if (m.kind === 'image') {
-      el = document.createElement(opts.onImage ? 'button' : 'div');
-      el.className = 'm-thumb' + (opts.onImage ? '' : ' static');
-      el.style.backgroundImage = "url('" + url.replace(/'/g, '%27') + "')";
-      el.title = m.title || '';
-      if (opts.onImage) el.addEventListener('click', () => {
-        container.querySelectorAll('.m-thumb').forEach(b => b.classList.remove('on'));
-        el.classList.add('on');
-        opts.onImage(url);
-      });
-    } else if (m.kind === 'video') {
-      const emb = embedOf(url);
-      if (emb) {
-        el = document.createElement('iframe');
-        el.className = 'm-video';
-        el.src = emb;
-        el.loading = 'lazy';
-        el.allow = 'accelerometer; encrypted-media; picture-in-picture; fullscreen';
-        el.setAttribute('allowfullscreen', '');
-        el.title = m.title || 'Video';
-      } else {
-        el = document.createElement('video');
-        el.className = 'm-video';
-        el.controls = true;
-        el.preload = 'metadata';
-        el.playsInline = true;
-        el.src = url;
-        const p = safeUrl(m.poster);
-        if (p) el.poster = p;
-      }
-    } else if (m.kind === 'audio') {
-      el = document.createElement('div');
-      el.className = 'm-audio';
-      const lbl = document.createElement('span');
-      lbl.textContent = '♫ ' + (m.title || 'Audio');
-      const au = document.createElement('audio');
-      au.controls = true;
-      au.preload = 'none';
-      au.src = url;
-      el.appendChild(lbl);
-      el.appendChild(au);
-    }
-    if (el) container.appendChild(el);
-  });
-}
-
-function stopMedia(container) {
-  if (!container) return;
-  container.querySelectorAll('audio,video').forEach(n => { try { n.pause(); } catch (e) {} });
-  container.querySelectorAll('iframe').forEach(n => { n.src = 'about:blank'; });
-}
-
-function showDataError() {
-  const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9000;background:rgba(255,68,102,.12);border:1px solid rgba(255,68,102,.4);color:#ff4466;font-family:var(--fm);font-size:.65rem;letter-spacing:.14em;padding:.6rem 1.2rem;border-radius:2px';
-  el.textContent = 'DATABASE LINK OFFLINE — COULD NOT LOAD DATA';
-  document.body.appendChild(el);
-}
-
-const EVENT_CLASSIFICATIONS = ['Tour', 'Guest Appearance', 'One-time Show'];
-
-let activeCityName = 'LONDON';
-let activeCityGigs = [];
-let activeCityBaseCoords = { lat: 51.5074, lon: -0.1278 };
-
-let ARENAS_DATABASE = [];
-
-let selectedArenaId = 'o2';
-
-
-
-
-(function() {
-    const toggle = document.getElementById('toggle');
-    const rail   = document.getElementById('rail');
-
-    function setOpen(open) {
-        rail.classList.toggle('open', open);
-        toggle.classList.toggle('active', open);
-        toggle.setAttribute('aria-expanded', String(open));
-    }
-
-    toggle.addEventListener('click', function(e) {
-        e.stopPropagation();
-        setOpen(!rail.classList.contains('open'));
-    });
-
-    // click outside closes
-    document.addEventListener('click', function(e) {
-        if (rail.classList.contains('open')
-            && !rail.contains(e.target)
-            && !toggle.contains(e.target)) {
-            setOpen(false);
-        }
-    });
-
-    // Esc closes
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') setOpen(false);
-    });
-
-    // pluck animation on hover — nothing else
-    document.querySelectorAll('.row').forEach(function(row) {
-        const string = row.querySelector('.string');
-        row.addEventListener('mouseenter', function() {
-            string.classList.remove('plucked');
-            void string.offsetWidth;
-            string.classList.add('plucked');
-        });
-        // ❌ removed: row.addEventListener('click', e => e.preventDefault());
-    });
+// ── boot ────────────────────────────────────────────
+(async function boot() {
+  try {
+    await loadAllData();
+    buildFestivals();
+    drawCal();
+    renderGigsList(getGigsForActiveMonth(), `UPCOMING GIGS — ${activeCityName}`);
+    initGlobe();
+    initArenaBlueprint();
+    populateArenaSelector();
+    if (ARENAS_DATABASE.length) selectArena(selectedArenaId);
+  } catch (e) {
+    console.error('Boot failed:', e);
+    showDataError(e.message);
+  }
 })();
-
-
+</script>
 
 /* ══════════════════════════════════════════
    FESTIVALS SLIDE

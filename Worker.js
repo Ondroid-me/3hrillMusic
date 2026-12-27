@@ -162,13 +162,24 @@ async function status(env) {
   });
 }
 
+// Sites allowed to read this API from the browser
+const ORIGINS = ['https://3hrillmusic.com', 'https://www.3hrillmusic.com'];
+
+function withCors(res, request) {
+  const origin = request.headers.get('Origin');
+  const out = new Response(res.body, res);
+  out.headers.set('Vary', 'Origin');
+  if (ORIGINS.includes(origin)) out.headers.set('Access-Control-Allow-Origin', origin);
+  return out;
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/3hrillgigs') {
       if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'Method not allowed' }, 405);
-      if (new URL(request.url).searchParams.get('r') === 'status') return status(env);
-      return handleApi(request, env);
+      const isStatus = new URL(request.url).searchParams.get('r') === 'status';
+      return withCors(await (isStatus ? status(env) : handleApi(request, env)), request);
     }
     return env.ASSETS.fetch(request);   // the page, images and media in public/
   },

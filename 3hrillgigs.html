@@ -3311,6 +3311,8 @@ function generateArenaSchedule(arena) {
   const container = document.getElementById('arenaSchedule');
   container.innerHTML = '';
 
+  if (!SCHEDULER_ARTISTS.length) return;
+
   const seed = arena.layoutSeed;
   const scheduleCount = 4;
   const months = ['JAN','MAR','JUN','SEP','NOV'];

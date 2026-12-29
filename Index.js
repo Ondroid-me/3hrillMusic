@@ -1,6 +1,7 @@
-// public/index.js: data loader for 3hrillgigs.html (same origin, no tokens)
+// public/index.js: data loader for 3hrillgigs.html (no tokens)
 (() => {
-  const API = "/api/3hrillgigs";
+  // Absolute, so it also works when the page is opened from the main site
+  const API = "https://3hrillgigs.3hrillmusic.workers.dev/api/3hrillgigs";
 
   async function get(resource, params = {}) {
     const res = await fetch(`${API}?${new URLSearchParams({ r: resource, ...params })}`);
@@ -11,9 +12,9 @@
     return data;
   }
 
-  window.HrillGigs = {
+  window['3hrillgigs'] = {
     bootstrap: () => get("bootstrap"),        // { genres, festivals, artists, arenas }
     gigs: (city) => get("gigs", { city }),    // [] when the city has no rows
-    status: () => get("status"),
+    status: () => get("status"),              // { ok, rows: { table: count } }
   };
 })();

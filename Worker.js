@@ -1,6 +1,7 @@
 // worker.js — 3hrill Gigs API (Cloudflare Worker + D1)
 // Routes: GET /api/3hrillgigs?r=bootstrap
 //         GET /api/3hrillgigs?r=gigs&city=London
+//         GET /api/3hrillgigs?r=status
 
 const CORS = {
   'Access-Control-Allow-Origin': '*', // public, read-only data
@@ -66,6 +67,14 @@ async function bootstrap(env) {
   };
 }
 
+async function status(env) {
+  const tables = ['genres', 'festivals', 'artists', 'arenas', 'gigs'];
+  const counts = await Promise.all(
+    tables.map(t => env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).all())
+  );
+  return { ok: true, rows: Object.fromEntries(tables.map((t, i) => [t, counts[i].results[0].n])) };
+}
+
 async function gigsForCity(env, city) {
   const { results } = await env.DB.prepare(
     'SELECT * FROM gigs WHERE LOWER(city) = LOWER(?) ORDER BY month, day'
@@ -103,6 +112,7 @@ export default {
     const r = url.searchParams.get('r');
     try {
       if (r === 'bootstrap') return json(await bootstrap(env));
+      if (r === 'status') return json(await status(env));
       if (r === 'gigs') {
         const city = (url.searchParams.get('city') || '').trim();
         if (!city) return json({ error: 'Missing city' }, 400);
@@ -111,7 +121,9 @@ export default {
       return json({ error: 'Unknown r parameter' }, 400);
     } catch (e) {
       console.error(e);
-      return json({ error: 'D1 query failed: ' + e.message }, 500);
+      const hint = /no such (table|column)/.test(e.message)
+        ? 'Database schema does not match: ' + e.message : undefined;
+      return json({ error: 'D1 query failed: ' + e.message, hint }, 500);
     }
   },
 };

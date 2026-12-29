@@ -1,12 +1,14 @@
-// workers.js — 3hrill Gigs API (Cloudflare Worker + D1)
+// worker.js — 3hrill Gigs API (Cloudflare Worker + D1)
 // Routes: GET /api/3hrillgigs?r=bootstrap
 //         GET /api/3hrillgigs?r=gigs&city=London
 
 const CORS = {
-  'Access-Control-Allow-Origin': '*',          // tighten to https://3hrillmusic.3hrillmusic.workers.dev in prod
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Origin': '*', // public, read-only data
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
 };
+
+const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -15,9 +17,7 @@ function json(data, status = 200) {
   });
 }
 
-const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-
-function parseMedia(v) {
+function parseList(v) {
   if (!v) return [];
   if (Array.isArray(v)) return v;
   try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; }
@@ -25,53 +25,43 @@ function parseMedia(v) {
 }
 
 async function bootstrap(env) {
-  const [genresRes, festivalsRes, artistsRes, arenasRes] = await Promise.all([
+  const [genres, festivalRows, artists, arenas] = (await Promise.all([
     env.DB.prepare('SELECT id, name FROM genres ORDER BY id').all(),
     env.DB.prepare('SELECT * FROM festivals').all(),
     env.DB.prepare('SELECT * FROM artists').all(),
     env.DB.prepare('SELECT * FROM arenas').all(),
-  ]);
+  ])).map(res => res.results);
 
-  // Group festivals by genre id -> { electronic: [...], hiphop: [...] }
+  // Group festivals by genre id
   const festivals = {};
-  for (const f of festivalsRes.results) {
+  for (const f of festivalRows) {
     const gid = f.genre_id || f.genre || 'other';
-    if (!festivals[gid]) festivals[gid] = [];
-    festivals[gid].push({
-      name: f.name,
-      date: f.date,
-      loc: f.loc,
-      cap: f.cap,
-      hot: !!f.hot,
-      desc: f.desc,
-      site: f.site,
-      yt: f.yt,
-      tw: f.tw,
-      ig: f.ig,
-      media: parseMedia(f.media),
+    (festivals[gid] ||= []).push({
+      name: f.name, date: f.date, loc: f.loc, cap: f.cap,
+      hot: !!f.hot, desc: f.desc, img: f.img, site: f.site, yt: f.yt,
+      socials: { tw: f.tw, ig: f.ig },
+      media: parseList(f.media),
     });
   }
 
   return {
-    genres: genresRes.results.map(g => ({ id: g.id, name: g.name })),
+    genres,
     festivals,
-    artists: artistsRes.results.map(a => ({
-      artist: a.artist,
-      genre: a.genre,
-      url: a.url,
-      media: parseMedia(a.media),
+    artists: artists.map(a => ({
+      artist: a.artist, genre: a.genre || '', url: a.url, media: parseList(a.media),
     })),
-    arenas: arenasRes.results.map(a => ({
-      id: a.id,
+    // Key names must match what 3hrillgigs.html reads
+    arenas: arenas.map((a, i) => ({
+      id: String(a.id),
       name: a.name,
-      loc: a.loc,
-      capacity: a.capacity,
+      loc: a.loc || '',
       desc: a.desc,
-      photo: a.photo,
-      media: parseMedia(a.media),
-      occupancy: a.occupancy,
-      decibel: a.decibel,
-      schedule: parseMedia(a.schedule),
+      cap: a.cap ?? a.capacity ?? '--',
+      img: a.img ?? a.photo ?? '',
+      occupancy: a.occupancy ?? 0,
+      decibels: a.decibels ?? a.decibel ?? 0,
+      layoutSeed: Number(a.layout_seed ?? i + 1),
+      media: parseList(a.media),
     })),
   };
 }
@@ -82,19 +72,19 @@ async function gigsForCity(env, city) {
   ).bind(city).all();
 
   return results.map(g => ({
-    id: g.id,
+    id: String(g.id),
     day: String(g.day).padStart(2, '0'),
-    month: g.month,
+    month: g.month, // 0 = January
     mo: MONTHS[g.month] || '---',
     year: g.year || null,
     artist: g.artist,
-    venue: g.venue,
-    genre: g.genre,
+    venue: g.venue || '',
+    genre: g.genre || '',
     classification: g.classification || 'Tour',
     url: g.url,
-    media: parseMedia(g.media),
-    lat: g.lat,
-    lon: g.lon,
+    media: parseList(g.media),
+    lat: Number(g.lat),
+    lon: Number(g.lon),
   }));
 }
 
@@ -102,16 +92,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: CORS });
-    }
-
     if (url.pathname !== '/api/3hrillgigs') {
-      return json({ error: 'Not found', path: url.pathname }, 404);
+      // Serve the site's files if an ASSETS binding exists
+      return env.ASSETS ? env.ASSETS.fetch(request) : json({ error: 'Not found' }, 404);
     }
+    if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
+    if (!env.DB) return json({ error: 'D1 binding "DB" is not configured' }, 500);
 
     const r = url.searchParams.get('r');
-
     try {
       if (r === 'bootstrap') return json(await bootstrap(env));
       if (r === 'gigs') {
@@ -119,9 +108,10 @@ export default {
         if (!city) return json({ error: 'Missing city' }, 400);
         return json(await gigsForCity(env, city));
       }
-      return json({ error: 'Unknown r parameter', r }, 400);
+      return json({ error: 'Unknown r parameter' }, 400);
     } catch (e) {
-      return json({ error: String(e && e.message || e) }, 500);
+      console.error(e);
+      return json({ error: 'D1 query failed: ' + e.message }, 500);
     }
   },
 };

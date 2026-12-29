@@ -2034,6 +2034,7 @@ style="position:absolute;right:65px;top:25px;height:10%;opacity:36%"></div>
         </div>
     </div>
 </div>
+<script src="index.js"></script>
 <script>
 const WEATHER_CODES = {
   0: "CLEAR SKY",
@@ -2051,22 +2052,14 @@ const WEATHER_CODES = {
    DATA SYSTEMS
 ══════════════════════════════════════════ */
 /* All content below is loaded from Cloudflare D1 via worker.js */
-// Absolute, so the page also works when opened from the main site
-const API_URL = 'https://3hrillgigs.3hrillmusic.workers.dev/api/3hrillgigs';
 let GENRES = [];
 let FESTIVALS = {};
 let SCHEDULER_ARTISTS = [];
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-async function apiGet(params) {
-  const r = await fetch(API_URL + '?' + new URLSearchParams(params));
-  if (!r.ok) throw new Error('API ' + r.status);
-  return r.json();
-}
-
 async function loadAllData() {
-  const d = await apiGet({ r: 'bootstrap' });
+  const d = await window.hrillGigs.bootstrap();
   GENRES = d.genres || [];
   FESTIVALS = d.festivals || {};
   SCHEDULER_ARTISTS = d.artists || [];
@@ -2327,7 +2320,7 @@ function generateAnnualGigsForCity(city, baseLat = 51.5074, baseLon = -0.1278) {
 // Prefer real gigs stored in MySQL for the city; fall back to generating from DB artists + arenas
 async function applyCityGigs(city, lat, lon) {
   try {
-    const rows = await apiGet({ r: 'gigs', city: city });
+    const rows = await window.hrillGigs.gigs(city);
     if (Array.isArray(rows) && rows.length) {
       activeCityName = city.toUpperCase();
       activeCityBaseCoords = { lat: lat, lon: lon };

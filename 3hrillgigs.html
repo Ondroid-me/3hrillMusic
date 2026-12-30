@@ -2034,7 +2034,28 @@ style="position:absolute;right:65px;top:25px;height:10%;opacity:36%"></div>
         </div>
     </div>
 </div>
-<script src="index.js"></script>
+<script>
+/* Data loader (no tokens) */
+(() => {
+  // Absolute, so it also works when the page is opened from the main site
+  const API = "https://3hrillgigs.3hrillmusic.workers.dev/api/3hrillgigs";
+
+  async function get(resource, params = {}) {
+    const res = await fetch(`${API}?${new URLSearchParams({ r: resource, ...params })}`);
+    const data = await res.json().catch(() => null);
+    if (!res.ok || data === null) {
+      throw new Error(data?.hint || data?.error || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  window.hrillGigs = {
+    bootstrap: () => get("bootstrap"),        // { genres, festivals, artists, arenas }
+    gigs: (city) => get("gigs", { city }),    // [] when the city has no rows
+    status: () => get("status"),              // { ok, rows: { table: count } }
+  };
+})();
+</script>
 <script>
 const WEATHER_CODES = {
   0: "CLEAR SKY",

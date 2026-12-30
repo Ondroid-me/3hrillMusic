@@ -2049,8 +2049,48 @@ style="position:absolute;right:65px;top:25px;height:10%;opacity:36%"></div>
     return data;
   }
 
+  // The deployed Worker sends database column names; map them to what this page reads
+  function adapt(d) {
+    if (!Array.isArray(d.festivals)) return d; // already in page format
+    const fix = u => u && u.replace(/^images\//i, "https://3hrillmusic.3hrillmusic.workers.dev/Images/");
+    const on = r => r.is_active !== 0 && r.active !== 0;
+    const bySort = (a, b) => (a.sort_order || 0) - (b.sort_order || 0);
+    const mediaFor = (type, id) => (d.media || [])
+      .filter(m => on(m) && m.entity_type === type && String(m.entity_id) === String(id))
+      .sort((a, b) => (b.is_primary - a.is_primary) || bySort(a, b))
+      .map(m => ({ kind: m.kind, url: fix(m.url), poster: fix(m.poster_url), title: m.title }));
+    const photo = media => (media.find(m => m.kind === "image") || {}).url || "";
+
+    const festivals = {};
+    d.festivals.filter(on).sort(bySort).forEach(f => {
+      const media = mediaFor("festival", f.id);
+      (festivals[f.genre_id] ||= []).push({
+        name: f.name, date: f.date_label, loc: f.location, cap: f.capacity,
+        hot: !!f.is_hot, desc: f.description, img: photo(media),
+        site: f.site_url, yt: f.youtube_url,
+        socials: { tw: f.social_twitter, ig: f.social_instagram }, media,
+      });
+    });
+
+    return {
+      genres: [...d.genres].sort(bySort),
+      festivals,
+      artists: d.artists.filter(on).map(a => ({
+        artist: a.name, genre: a.genre || "", url: a.url || "#", media: mediaFor("artist", a.id),
+      })),
+      arenas: d.arenas.filter(on).sort(bySort).map(a => {
+        const media = mediaFor("arena", a.id);
+        return {
+          id: String(a.id), name: a.name, loc: a.location || "", desc: a.description,
+          cap: a.capacity, img: photo(media), occupancy: a.occupancy,
+          decibels: a.decibels, layoutSeed: a.layout_seed, media,
+        };
+      }),
+    };
+  }
+
   window.hrillGigs = {
-    bootstrap: () => get("bootstrap"),        // { genres, festivals, artists, arenas }
+    bootstrap: () => get("bootstrap").then(adapt),        // { genres, festivals, artists, arenas }
     gigs: (city) => get("gigs", { city }),    // [] when the city has no rows
     status: () => get("status"),              // { ok, rows: { table: count } }
   };
@@ -2903,6 +2943,7 @@ function placeMarker(lat, lon) {
    WEATHER DIAGNOSTICS SYSTEMS
 ══════════════════════════════════════════ */
 async function fetchMeteoDiagnostics(lat, lon, elementId, isLocalPill = false) {
+  if (!document.getElementById(elementId)) return;
   try {
     const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current_weather=true";
     const response = await fetch(url);

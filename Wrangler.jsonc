@@ -1,5 +1,5 @@
 { "name": "3hrillgigs",
-  "main": "Index.js",
+  "main": "Worker.js",
   "compatibility_date": "2026-12-23",
   "assets": {
     "directory": "./public",

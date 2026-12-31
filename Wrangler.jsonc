@@ -1,6 +1,14 @@
 { "name": "3hrillgigs",
   "main": "Worker.js",
   "compatibility_date": "2026-12-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "3hrillmusic.com/api/3hrillgigs*", "zone_name": "3hrillmusic.com" },
+    { "pattern": "www.3hrillmusic.com/api/3hrillgigs*", "zone_name": "3hrillmusic.com" }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

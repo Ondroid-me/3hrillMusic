@@ -2038,10 +2038,8 @@ style="position:absolute;right:65px;top:25px;height:10%;opacity:36%"></div>
 /* Data loader (no tokens) */
 (() => {
   // Absolute, so it also works when the page is opened from the main site
-  // Same domain on the custom domain (needs the Cloudflare route), workers.dev elsewhere
-  const API = /(^|\.)3hrillmusic\.com$/.test(location.hostname)
-    ? "/api/3hrillgigs"
-    : "https://3hrillgigs.3hrillmusic.workers.dev/api/3hrillgigs";
+  // Same domain; Cloudflare routes this path to the Gigs Worker
+  const API = "/api/3hrillgigs";
 
   async function get(resource, params = {}) {
     const res = await fetch(`${API}?${new URLSearchParams({ r: resource, ...params })}`);
